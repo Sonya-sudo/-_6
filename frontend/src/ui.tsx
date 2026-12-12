@@ -95,7 +95,7 @@ export function PhoneField({
       placeholder={placeholder}
       value={display}
       onChange={() => {
-        /* Controlled by keydown/paste so backspace cannot delete mask chars only. */
+        /* Controlled by keydown/paste so backspace deletes digits, not mask chars. */
       }}
       onKeyDown={(event) => {
         const el = event.currentTarget;
@@ -164,10 +164,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className="app">
       <aside className="rail">
         <NavLink to="/" className="brand">
-          <div className="brand-mark">
-            <img className="brand-logo" src="/logo.png" alt="Клуб 6 — чёрная собака" />
-          </div>
-          <div className="brand-text">
+          <img className="brand-logo" src="/logo.png" alt="Клуб 6" />
+          <div>
             <strong>Клуб 6</strong>
             <span>кинологический клуб</span>
           </div>
@@ -192,15 +190,6 @@ export function Hub({ kicker, title, text, children }: { kicker: string; title: 
   return (
     <section className="hub">
       <div className="hub-card">
-        <div className="hub-brand">
-          <div className="hub-logo-plate">
-            <img className="hub-logo" src="/logo.png" alt="Клуб 6" />
-          </div>
-          <div className="hub-brand-text">
-            <strong>Клуб 6</strong>
-            <span>кинологический клуб</span>
-          </div>
-        </div>
         <div className="eyebrow">{kicker}</div>
         <h1>{title}</h1>
         <p className="lede">{text}</p>

@@ -47,8 +47,8 @@ export function DogFilePage() {
   return (
     <div>
       <PageTitle title="Картотека собак">
-        <Link className="btn" to="/dogs/new">РЕГИСТРАЦИЯ</Link>
-        <Link className="btn secondary" to="/dogs">НАЗАД</Link>
+        <Link className="btn" to="/dogs/new">Регистрация</Link>
+        <Link className="btn secondary" to="/dogs">Назад</Link>
       </PageTitle>
       {message && <div className="error">{message}</div>}
       <div className="layout">
@@ -106,7 +106,7 @@ export function DogFilePage() {
                         event.stopPropagation();
                         const error = club.deleteDog(dog.chip);
                         setMessage(error);
-                      }}>УДАЛИТЬ</button>
+                      }}>Удалить</button>
                     </td>
                   </tr>
                 );

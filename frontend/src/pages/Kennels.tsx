@@ -16,8 +16,8 @@ export function KennelFilePage() {
   return (
     <div>
       <PageTitle title="Картотека питомников">
-        <Link className="btn" to="/kennels/new">РЕГИСТРАЦИЯ</Link>
-        <Link className="btn secondary" to="/kennels">НАЗАД</Link>
+        <Link className="btn" to="/kennels/new">Регистрация</Link>
+        <Link className="btn secondary" to="/kennels">Назад</Link>
       </PageTitle>
       {message && <div className="error">{message}</div>}
       <div className="panel">
@@ -37,7 +37,7 @@ export function KennelFilePage() {
                     event.stopPropagation();
                     const error = club.deleteKennel(kennel.id);
                     setMessage(error);
-                  }}>УДАЛИТЬ</button>
+                  }}>Удалить</button>
                 </td>
               </tr>
             ))}
