@@ -1,10 +1,11 @@
+import { useLayoutEffect, useRef } from "react";
 import { NavLink } from "react-router-dom";
 import { useClub } from "./store";
 
 /** Keep at most 10 national digits; strip leading 7/8 country code if pasted. */
 export function phoneDigits(value: string) {
   let digits = value.replace(/\D/g, "");
-  if (digits.length === 11 && (digits.startsWith("7") || digits.startsWith("8"))) {
+  if (digits.length >= 11 && (digits.startsWith("7") || digits.startsWith("8"))) {
     digits = digits.slice(1);
   }
   return digits.slice(0, 10);
@@ -14,19 +15,46 @@ export function phoneDigits(value: string) {
 export function formatPhoneDisplay(value: string) {
   const digits = phoneDigits(value);
   if (!digits) return "";
-  const parts = [
-    digits.slice(0, 3),
-    digits.slice(3, 6),
-    digits.slice(6, 8),
-    digits.slice(8, 10),
-  ];
+  const a = digits.slice(0, 3);
+  const b = digits.slice(3, 6);
+  const c = digits.slice(6, 8);
+  const d = digits.slice(8, 10);
   let out = "+7";
-  if (parts[0]) out += ` (${parts[0]}`;
-  if (parts[0].length === 3) out += ")";
-  if (parts[1]) out += ` ${parts[1]}`;
-  if (parts[2]) out += `-${parts[2]}`;
-  if (parts[3]) out += `-${parts[3]}`;
+  if (a) out += ` (${a}`;
+  if (a.length === 3) out += ")";
+  if (b) out += ` ${b}`;
+  if (c) out += `-${c}`;
+  if (d) out += `-${d}`;
   return out;
+}
+
+function isNationalDigitAt(display: string, index: number) {
+  if (index <= 1) return false; // skip '+' and country '7'
+  return /\d/.test(display[index] ?? "");
+}
+
+function digitIndexFromCaret(display: string, caret: number) {
+  let count = 0;
+  for (let i = 0; i < display.length && i < caret; i++) {
+    if (isNationalDigitAt(display, i)) count++;
+  }
+  return count;
+}
+
+function caretFromDigitIndex(display: string, digitIndex: number) {
+  if (!display) return 0;
+  if (digitIndex <= 0) {
+    const open = display.indexOf("(");
+    return open >= 0 ? open + 1 : Math.min(display.length, 2);
+  }
+  let seen = 0;
+  for (let i = 0; i < display.length; i++) {
+    if (isNationalDigitAt(display, i)) {
+      seen += 1;
+      if (seen === digitIndex) return i + 1;
+    }
+  }
+  return display.length;
 }
 
 export function PhoneField({
@@ -40,15 +68,92 @@ export function PhoneField({
   placeholder?: string;
   required?: boolean;
 }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const caretDigitRef = useRef<number | null>(null);
+  const display = value ? formatPhoneDisplay(value) : "";
+
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (!el || caretDigitRef.current == null) return;
+    const pos = caretFromDigitIndex(el.value, caretDigitRef.current);
+    el.setSelectionRange(pos, pos);
+    caretDigitRef.current = null;
+  }, [display]);
+
+  const commit = (digits: string, digitCaret: number) => {
+    caretDigitRef.current = digitCaret;
+    onChange(digits);
+  };
+
   return (
     <input
+      ref={inputRef}
       type="tel"
       inputMode="numeric"
       autoComplete="tel"
       required={required}
       placeholder={placeholder}
-      value={formatPhoneDisplay(value)}
-      onChange={(event) => onChange(phoneDigits(event.target.value))}
+      value={display}
+      onChange={() => {
+        /* Controlled by keydown/paste so backspace cannot delete mask chars only. */
+      }}
+      onKeyDown={(event) => {
+        const el = event.currentTarget;
+        const start = el.selectionStart ?? 0;
+        const end = el.selectionEnd ?? 0;
+        const digits = phoneDigits(value);
+        const from = digitIndexFromCaret(display, start);
+        const to = digitIndexFromCaret(display, end);
+
+        if (event.key === "Backspace") {
+          event.preventDefault();
+          if (start !== end) {
+            commit(digits.slice(0, from) + digits.slice(to), from);
+            return;
+          }
+          if (from <= 0) return;
+          commit(digits.slice(0, from - 1) + digits.slice(from), from - 1);
+          return;
+        }
+
+        if (event.key === "Delete") {
+          event.preventDefault();
+          if (start !== end) {
+            commit(digits.slice(0, from) + digits.slice(to), from);
+            return;
+          }
+          if (from >= digits.length) return;
+          commit(digits.slice(0, from) + digits.slice(from + 1), from);
+          return;
+        }
+
+        if (/^\d$/.test(event.key)) {
+          event.preventDefault();
+          const base = digits.slice(0, from) + digits.slice(to);
+          if (base.length >= 10) return;
+          const next = (base.slice(0, from) + event.key + base.slice(from)).slice(0, 10);
+          commit(next, from + 1);
+          return;
+        }
+
+        if (event.key === "Tab" || event.key.startsWith("Arrow") || event.key === "Home" || event.key === "End") {
+          return;
+        }
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        event.preventDefault();
+      }}
+      onPaste={(event) => {
+        event.preventDefault();
+        const el = event.currentTarget;
+        const start = el.selectionStart ?? 0;
+        const end = el.selectionEnd ?? 0;
+        const digits = phoneDigits(value);
+        const from = digitIndexFromCaret(display, start);
+        const to = digitIndexFromCaret(display, end);
+        const pasted = phoneDigits(event.clipboardData.getData("text"));
+        const next = (digits.slice(0, from) + pasted + digits.slice(to)).slice(0, 10);
+        commit(next, Math.min(from + pasted.length, next.length));
+      }}
     />
   );
 }
@@ -59,8 +164,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className="app">
       <aside className="rail">
         <NavLink to="/" className="brand">
-          <img className="brand-logo" src="/logo.png" alt="Клуб 6" />
-          <div>
+          <div className="brand-mark">
+            <img className="brand-logo" src="/logo.png" alt="Клуб 6 — чёрная собака" />
+          </div>
+          <div className="brand-text">
             <strong>Клуб 6</strong>
             <span>кинологический клуб</span>
           </div>
@@ -85,6 +192,15 @@ export function Hub({ kicker, title, text, children }: { kicker: string; title: 
   return (
     <section className="hub">
       <div className="hub-card">
+        <div className="hub-brand">
+          <div className="hub-logo-plate">
+            <img className="hub-logo" src="/logo.png" alt="Клуб 6" />
+          </div>
+          <div className="hub-brand-text">
+            <strong>Клуб 6</strong>
+            <span>кинологический клуб</span>
+          </div>
+        </div>
         <div className="eyebrow">{kicker}</div>
         <h1>{title}</h1>
         <p className="lede">{text}</p>

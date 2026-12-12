@@ -13,8 +13,8 @@ export function TemplateListPage() {
   return (
     <div>
       <PageTitle title="Выбор типа мероприятия">
-        <Link className="btn" to="/events/templates/new">Новый шаблон</Link>
-        <Link className="btn secondary" to="/events">Назад</Link>
+        <Link className="btn" to="/events/templates/new">НОВЫЙ ШАБЛОН</Link>
+        <Link className="btn secondary" to="/events">НАЗАД</Link>
       </PageTitle>
       {message && <div className="error">{message}</div>}
       <div className="panel table-wrap">
@@ -28,10 +28,10 @@ export function TemplateListPage() {
                 <td>{template.criteria.length}</td>
                 <td>
                   <div className="row">
-                    <button className="btn sm" onClick={() => navigate(`/events/new?template=${template.id}`)}>Создать мероприятие</button>
-                    <Link className="btn ghost sm" to={`/events/templates/${template.id}`}>Изменить</Link>
-                    <Link className="btn ghost sm" to={`/events/templates/${template.id}/view`}>Просмотр</Link>
-                    <button className="btn danger sm" onClick={() => setMessage(club.deleteTemplate(template.id))}>Удалить</button>
+                    <button className="btn sm" onClick={() => navigate(`/events/new?template=${template.id}`)}>СОЗДАТЬ</button>
+                    <Link className="btn secondary sm" to={`/events/templates/${template.id}`}>ИЗМЕНИТЬ</Link>
+                    <Link className="btn secondary sm" to={`/events/templates/${template.id}/view`}>ПРОСМОТР</Link>
+                    <button className="btn danger sm" onClick={() => setMessage(club.deleteTemplate(template.id))}>УДАЛИТЬ</button>
                   </div>
                 </td>
               </tr>

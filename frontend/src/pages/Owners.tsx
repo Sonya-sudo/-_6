@@ -29,8 +29,8 @@ export function OwnerFilePage() {
   return (
     <div>
       <PageTitle title="Картотека владельцев">
-        <Link className="btn" to="/owners/new">Регистрация</Link>
-        <Link className="btn secondary" to="/owners">Назад</Link>
+        <Link className="btn" to="/owners/new">РЕГИСТРАЦИЯ</Link>
+        <Link className="btn secondary" to="/owners">НАЗАД</Link>
       </PageTitle>
       {message && message !== "Отменено" && <div className="error">{message}</div>}
       <div className="layout">
@@ -75,7 +75,7 @@ export function OwnerFilePage() {
                         event.stopPropagation();
                         const error = club.deleteOwner(owner.id);
                         setMessage(error);
-                      }}>Удалить</button>
+                      }}>УДАЛИТЬ</button>
                     </td>
                   </tr>
                 );
