@@ -7,6 +7,13 @@ import { KennelFilePage, KennelFormPage } from "./pages/Kennels";
 import { ArchivePage, NewEventPage, ResultCardPage, SchedulePage } from "./pages/Events";
 import { ScoringPage } from "./pages/Scoring";
 import { TemplateEditorPage, TemplateListPage, TemplateViewPage } from "./pages/Templates";
+import {
+  SelectionHub,
+  SelectionPairPage,
+  SelectionPartnersPage,
+  SelectionPedigreePage,
+  SelectionTraitsPage,
+} from "./pages/Selection";
 
 export function App() {
   return (
@@ -35,6 +42,11 @@ export function App() {
         <Route path="/events/archive" element={<ArchivePage />} />
         <Route path="/events/:id" element={<ScoringPage />} />
         <Route path="/events/:id/card" element={<ResultCardPage />} />
+        <Route path="/selection" element={<SelectionHub />} />
+        <Route path="/selection/pair" element={<SelectionPairPage />} />
+        <Route path="/selection/pedigree" element={<SelectionPedigreePage />} />
+        <Route path="/selection/partners" element={<SelectionPartnersPage />} />
+        <Route path="/selection/traits" element={<SelectionTraitsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Shell>

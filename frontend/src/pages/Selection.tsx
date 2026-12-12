@@ -1,0 +1,532 @@
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  type WheelEvent as ReactWheelEvent,
+} from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import {
+  buildPedigree,
+  commonAncestors,
+  compatiblePartners,
+  formatCoi,
+  inbreedingCoefficient,
+  nodeAccent,
+  type PedigreeNode,
+} from "../selection/lib";
+import { dogProfile, traitTone, TRAIT_CONSTRUCTOR_DEFAULTS, type TraitScore } from "../selection/traits";
+import { formatDate, useClub } from "../store";
+import type { Dog } from "../types";
+import { Hub, PageTitle } from "../ui";
+
+function dogLabel(dog: Dog) {
+  return `${dog.name} · ${dog.chip}${dog.gender === "Male" ? " ♂" : " ♀"}`;
+}
+
+function DogSelect({
+  value,
+  onChange,
+  dogs,
+  exclude,
+  label,
+  gender,
+}: {
+  value: number | "";
+  onChange: (chip: number | "") => void;
+  dogs: Dog[];
+  exclude?: number | "";
+  label: string;
+  gender?: Dog["gender"];
+}) {
+  const options = dogs
+    .filter((dog) => (gender ? dog.gender === gender : true) && dog.chip !== exclude)
+    .slice()
+    .sort((a, b) => a.name.localeCompare(b.name, "ru"));
+
+  return (
+    <label>
+      {label}
+      <select value={value === "" ? "" : String(value)} onChange={(event) => onChange(event.target.value ? Number(event.target.value) : "")}>
+        <option value="">Выберите собаку</option>
+        {options.map((dog) => (
+          <option key={dog.chip} value={dog.chip}>
+            {dogLabel(dog)}
+            {!dog.alive ? " (архив)" : ""}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function TraitBars({ traits, title }: { traits: TraitScore[]; title: string }) {
+  return (
+    <div className="panel selection-col">
+      <h3>{title}</h3>
+      <div className="trait-list">
+        {traits.map((trait) => {
+          const tone = traitTone(trait.value, trait.max);
+          const width = trait.value == null ? 0 : Math.round((trait.value / trait.max) * 100);
+          return (
+            <div key={trait.id} className={`trait-row tone-${tone}`}>
+              <div className="spread">
+                <strong>{trait.label}</strong>
+                <span>{trait.value == null ? "—" : `${trait.value}/${trait.max}`}</span>
+              </div>
+              <div className="trait-bar">
+                <span style={{ width: `${width}%` }} />
+              </div>
+              {trait.note ? <div className="muted tiny">{trait.note}</div> : null}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function PedigreeCanvas({ root }: { root: PedigreeNode }) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const [transform, setTransform] = useState({ x: 40, y: 40, scale: 1 });
+  const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
+
+  const onPointerDown = (event: ReactPointerEvent) => {
+    (event.target as Element).setPointerCapture?.(event.pointerId);
+    drag.current = { x: event.clientX, y: event.clientY, ox: transform.x, oy: transform.y };
+  };
+  const onPointerMove = (event: ReactPointerEvent) => {
+    if (!drag.current) return;
+    setTransform((current) => ({
+      ...current,
+      x: drag.current!.ox + (event.clientX - drag.current!.x),
+      y: drag.current!.oy + (event.clientY - drag.current!.y),
+    }));
+  };
+  const onPointerUp = () => {
+    drag.current = null;
+  };
+  const onWheel = (event: ReactWheelEvent) => {
+    event.preventDefault();
+    const delta = event.deltaY > 0 ? 0.9 : 1.1;
+    setTransform((current) => ({
+      ...current,
+      scale: Math.min(2.2, Math.max(0.45, current.scale * delta)),
+    }));
+  };
+
+  const renderNode = (node: PedigreeNode, depth = 0): ReactNode => {
+    const accent = nodeAccent(node.profile);
+    return (
+      <div className={`ped-branch depth-${depth}`} key={node.key}>
+        <div className={`ped-node accent-${accent}`} title={node.profile?.risks.map((r) => r.label).join(", ") || undefined}>
+          <strong>{node.name}</strong>
+          <span>
+            {node.dog ? (node.dog.gender === "Male" ? "кобель" : "сука") : "нет в реестре"}
+            {node.profile?.overall != null ? ` · ${node.profile.overall}/10` : ""}
+          </span>
+          {node.profile?.risks.length ? (
+            <em className="ped-risk">{node.profile.risks.map((risk) => risk.label).join(", ")}</em>
+          ) : null}
+        </div>
+        {(node.father || node.mother) && (
+          <div className="ped-parents">
+            {node.father ? renderNode(node.father, depth + 1) : <div className="ped-placeholder" />}
+            {node.mother ? renderNode(node.mother, depth + 1) : <div className="ped-placeholder" />}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="ped-shell">
+      <div className="row actions ped-toolbar">
+        <button type="button" className="btn sm ghost" onClick={() => setTransform({ x: 40, y: 40, scale: 1 })}>
+          Сброс
+        </button>
+        <button type="button" className="btn sm ghost" onClick={() => setTransform((t) => ({ ...t, scale: Math.min(2.2, t.scale * 1.15) }))}>
+          +
+        </button>
+        <button type="button" className="btn sm ghost" onClick={() => setTransform((t) => ({ ...t, scale: Math.max(0.45, t.scale * 0.87) }))}>
+          −
+        </button>
+        <span className="muted tiny">Колесо — масштаб, перетаскивание — панорама</span>
+      </div>
+      <div
+        className="ped-viewport"
+        ref={viewportRef}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerLeave={onPointerUp}
+        onWheel={onWheel}
+      >
+        <div
+          className="ped-world"
+          style={{ transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})` }}
+        >
+          {renderNode(root)}
+        </div>
+      </div>
+      <div className="ped-legend muted tiny">
+        <span className="swatch strong" /> сильные оценки
+        <span className="swatch risk" /> риск / флаги
+        <span className="swatch neutral" /> нейтрально / нет данных
+      </div>
+    </div>
+  );
+}
+
+export function SelectionHub() {
+  return (
+    <Hub
+      kicker="Селекция"
+      title="Племенной подбор"
+      text="Сравнение пар, родословная, кандидаты и черновик конструктора признаков. Данные локальные, без входа."
+    >
+      <Link to="/selection/pair">Пара и сравнение</Link>
+      <Link to="/selection/pedigree">Родословная</Link>
+      <Link to="/selection/partners">Совместимые партнёры</Link>
+      <Link to="/selection/traits">Конструктор признаков</Link>
+    </Hub>
+  );
+}
+
+export function SelectionPairPage() {
+  const club = useClub();
+  const [params] = useSearchParams();
+  const [maleChip, setMaleChip] = useState<number | "">("");
+  const [femaleChip, setFemaleChip] = useState<number | "">("");
+
+  useEffect(() => {
+    const male = Number(params.get("male") || "");
+    const female = Number(params.get("female") || "");
+    if (male) setMaleChip(male);
+    if (female) setFemaleChip(female);
+  }, [params]);
+
+  const male = club.dogs.find((dog) => dog.chip === maleChip);
+  const female = club.dogs.find((dog) => dog.chip === femaleChip);
+
+  const analysis = useMemo(() => {
+    if (!male || !female) return null;
+    const shared = commonAncestors(male, female, club.dogs);
+    const coi = inbreedingCoefficient(male, female, club.dogs);
+    const maleProfile = dogProfile(male, club.entries, club.templates);
+    const femaleProfile = dogProfile(female, club.entries, club.templates);
+    return { shared, coi, maleProfile, femaleProfile };
+  }, [male, female, club.dogs, club.entries, club.templates]);
+
+  return (
+    <section>
+      <PageTitle title="Пара и сравнение">
+        <Link className="btn ghost" to="/selection">
+          Назад
+        </Link>
+      </PageTitle>
+
+      <div className="panel">
+        <p className="muted" style={{ marginTop: 0 }}>
+          Выберите кобеля и суку из реестра. Коэффициент инбридинга и общие предки считаются по связям отец/мать в карточках (мок на клиенте).
+        </p>
+        <div className="grid-2">
+          <DogSelect label="Кобель" dogs={club.dogs} value={maleChip} onChange={setMaleChip} gender="Male" exclude={femaleChip} />
+          <DogSelect label="Сука" dogs={club.dogs} value={femaleChip} onChange={setFemaleChip} gender="Female" exclude={maleChip} />
+        </div>
+      </div>
+
+      {analysis && male && female ? (
+        <>
+          <div className="section grid-2">
+            <div className="panel metric">
+              <div className="eyebrow">Инбридинг (мок)</div>
+              <div className="metric-value">{formatCoi(analysis.coi)}</div>
+              <p className="muted">Упрощённый расчёт по общим предкам до 5 колен. Для решений по разведению позже подключится сервер.</p>
+            </div>
+            <div className="panel">
+              <h3>Общие предки</h3>
+              {analysis.shared.length === 0 ? (
+                <p className="muted">В доступной глубине общих предков нет.</p>
+              ) : (
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Предок</th>
+                        <th>У кобеля</th>
+                        <th>У суки</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {analysis.shared.map((hit) => (
+                        <tr key={hit.name}>
+                          <td>
+                            <strong>{hit.name}</strong>
+                            {hit.dog ? <div className="muted tiny">{hit.dog.pedigree || hit.dog.chip}</div> : null}
+                          </td>
+                          <td>{hit.generationsA.map((g) => `${g} кол.`).join(", ")}</td>
+                          <td>{hit.generationsB.map((g) => `${g} кол.`).join(", ")}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="section">
+            <h3 style={{ marginBottom: 10 }}>Рабочие качества рядом</h3>
+            <div className="grid-2">
+              <TraitBars title={`${male.name} ♂`} traits={analysis.maleProfile.traits} />
+              <TraitBars title={`${female.name} ♀`} traits={analysis.femaleProfile.traits} />
+            </div>
+          </div>
+
+          <div className="section grid-2">
+            <div className="panel">
+              <h3>Флаги · {male.name}</h3>
+              {analysis.maleProfile.risks.length ? (
+                <ul className="flag-list">
+                  {analysis.maleProfile.risks.map((risk) => (
+                    <li key={risk.id} className={`flag ${risk.severity}`}>
+                      <strong>{risk.label}</strong>
+                      <span>{risk.note}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="muted">Явных рисков в моке нет.</p>
+              )}
+            </div>
+            <div className="panel">
+              <h3>Флаги · {female.name}</h3>
+              {analysis.femaleProfile.risks.length ? (
+                <ul className="flag-list">
+                  {analysis.femaleProfile.risks.map((risk) => (
+                    <li key={risk.id} className={`flag ${risk.severity}`}>
+                      <strong>{risk.label}</strong>
+                      <span>{risk.note}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="muted">Явных рисков в моке нет.</p>
+              )}
+            </div>
+          </div>
+        </>
+      ) : (
+        <p className="muted section">Выберите обе стороны пары, чтобы увидеть предков, COI и сравнение.</p>
+      )}
+    </section>
+  );
+}
+
+export function SelectionPedigreePage() {
+  const club = useClub();
+  const [chip, setChip] = useState<number | "">(9001001);
+  const dog = club.dogs.find((item) => item.chip === chip);
+  const tree = useMemo(
+    () => (dog ? buildPedigree(dog, club.dogs, club.entries, club.templates, 3) : null),
+    [dog, club.dogs, club.entries, club.templates],
+  );
+
+  return (
+    <section>
+      <PageTitle title="Родословная">
+        <Link className="btn ghost" to="/selection">
+          Назад
+        </Link>
+      </PageTitle>
+      <div className="panel" style={{ marginBottom: 14 }}>
+        <DogSelect label="Собака" dogs={club.dogs} value={chip} onChange={setChip} />
+        {dog ? (
+          <p className="muted">
+            {dog.breed} · рожд. {formatDate(dog.birthDate)}
+            {dog.pedigree ? ` · ${dog.pedigree}` : ""} · отец {dog.father || "—"} · мать {dog.mother || "—"}
+          </p>
+        ) : null}
+      </div>
+      {tree ? <PedigreeCanvas root={tree} /> : <p className="muted">Выберите собаку.</p>}
+    </section>
+  );
+}
+
+export function SelectionPartnersPage() {
+  const club = useClub();
+  const [chip, setChip] = useState<number | "">(9001001);
+  const dog = club.dogs.find((item) => item.chip === chip);
+  const partners = useMemo(
+    () => (dog ? compatiblePartners(dog, club.dogs, club.entries, club.templates) : []),
+    [dog, club.dogs, club.entries, club.templates],
+  );
+
+  return (
+    <section>
+      <PageTitle title="Совместимые партнёры">
+        <Link className="btn ghost" to="/selection">
+          Назад
+        </Link>
+      </PageTitle>
+      <div className="panel" style={{ marginBottom: 14 }}>
+        <DogSelect label="Исходная собака" dogs={club.dogs} value={chip} onChange={setChip} />
+        <p className="muted" style={{ marginBottom: 0 }}>
+          Список противоположного пола: низкое родство, рабочие оценки и штрафы за риск-флаги (мок-ранжирование).
+        </p>
+      </div>
+      {!dog ? (
+        <p className="muted">Выберите собаку.</p>
+      ) : partners.length === 0 ? (
+        <p className="muted">Нет живых кандидатов противоположного пола.</p>
+      ) : (
+        <div className="table-wrap panel">
+          <table>
+            <thead>
+              <tr>
+                <th>Кандидат</th>
+                <th>Рейтинг</th>
+                <th>Родство</th>
+                <th>Оценка</th>
+                <th>Заметки</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {partners.map((item) => (
+                <tr key={item.dog.chip}>
+                  <td>
+                    <strong>{item.dog.name}</strong>
+                    <div className="muted tiny">
+                      {item.dog.chip} · {item.dog.kennelId ? `питомник #${item.dog.kennelId}` : "без питомника"}
+                    </div>
+                  </td>
+                  <td>
+                    <span className="tag">{item.score}</span>
+                  </td>
+                  <td>{formatCoi(item.kinship)}</td>
+                  <td>{item.profile.overall ?? "—"}/10</td>
+                  <td>
+                    <ul className="note-list">
+                      {item.notes.slice(0, 3).map((note) => (
+                        <li key={note}>{note}</li>
+                      ))}
+                    </ul>
+                  </td>
+                  <td>
+                    <Link className="btn sm" to={`/selection/pair?male=${dog.gender === "Male" ? dog.chip : item.dog.chip}&female=${dog.gender === "Female" ? dog.chip : item.dog.chip}`}>
+                      В пару
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function SelectionTraitsPage() {
+  const [traits, setTraits] = useState(() =>
+    TRAIT_CONSTRUCTOR_DEFAULTS.map((item) => ({ ...item, enabled: true, target: "prefer" as "prefer" | "avoid" | "ignore" })),
+  );
+
+  const enabled = traits.filter((item) => item.enabled && item.target !== "ignore");
+
+  return (
+    <section>
+      <PageTitle title="Конструктор признаков">
+        <Link className="btn ghost" to="/selection">
+          Назад
+        </Link>
+      </PageTitle>
+      <div className="panel">
+        <p className="muted" style={{ marginTop: 0 }}>
+          Черновик визуального редактора целей подбора. Не генетический движок — только идея интерфейса для правил наследования и приоритетов.
+        </p>
+        <div className="trait-constructor">
+          {traits.map((trait) => (
+            <div className="item" key={trait.id}>
+              <div className="spread">
+                <label className="check" style={{ margin: 0 }}>
+                  <input
+                    type="checkbox"
+                    checked={trait.enabled}
+                    onChange={(event) =>
+                      setTraits((list) => list.map((row) => (row.id === trait.id ? { ...row, enabled: event.target.checked } : row)))
+                    }
+                  />
+                  {trait.label}
+                </label>
+                <span className="tag dark">{trait.mode}</span>
+              </div>
+              <div className="grid-2" style={{ marginTop: 8 }}>
+                <label>
+                  Цель
+                  <select
+                    value={trait.target}
+                    disabled={!trait.enabled}
+                    onChange={(event) =>
+                      setTraits((list) =>
+                        list.map((row) =>
+                          row.id === trait.id ? { ...row, target: event.target.value as "prefer" | "avoid" | "ignore" } : row,
+                        ),
+                      )
+                    }
+                  >
+                    <option value="prefer">Предпочитать</option>
+                    <option value="avoid">Избегать</option>
+                    <option value="ignore">Не учитывать</option>
+                  </select>
+                </label>
+                <label>
+                  Вес (1–5)
+                  <input
+                    type="number"
+                    min={1}
+                    max={5}
+                    disabled={!trait.enabled}
+                    value={trait.weight}
+                    onChange={(event) =>
+                      setTraits((list) =>
+                        list.map((row) => (row.id === trait.id ? { ...row, weight: Number(event.target.value) || 1 } : row)),
+                      )
+                    }
+                  />
+                </label>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="panel section">
+        <h3>Сводка целей</h3>
+        {enabled.length === 0 ? (
+          <p className="muted">Включите хотя бы один признак.</p>
+        ) : (
+          <ul className="note-list">
+            {enabled.map((trait) => (
+              <li key={trait.id}>
+                <strong>{trait.label}</strong> — {trait.target === "prefer" ? "усилить" : "снизить"}, вес {trait.weight}, модель{" "}
+                {trait.mode}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="row actions" style={{ marginTop: 12 }}>
+          <button type="button" className="btn secondary" disabled title="Экспорт появится позже">
+            Экспорт PDF (скоро)
+          </button>
+          <button type="button" className="btn lime" disabled title="Сохранение на сервер позже">
+            Сохранить профиль (скоро)
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}

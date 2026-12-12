@@ -175,6 +175,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <NavLink to="/owners" className={({ isActive }) => (isActive ? "active" : "")}>Владельцы</NavLink>
           <NavLink to="/kennels" className={({ isActive }) => (isActive ? "active" : "")}>Питомники</NavLink>
           <NavLink to="/events" className={({ isActive }) => (isActive ? "active" : "")}>Мероприятия</NavLink>
+          <NavLink to="/selection" className={({ isActive }) => (isActive ? "active" : "")}>Селекция</NavLink>
         </nav>
         <div className="rail-note">
           Экраны работают на данных в браузере. База и API подключаются следующим шагом.
