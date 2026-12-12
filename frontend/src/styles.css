@@ -38,11 +38,11 @@ a { color: inherit; }
 .brand-logo {
   width: 58px;
   height: 58px;
-  object-fit: contain;
+  object-fit: cover;
   border-radius: 14px;
   background: #76af2c;
-  padding: 6px;
   flex-shrink: 0;
+  display: block;
 }
 .mark {
   width: 42px;
@@ -55,7 +55,13 @@ a { color: inherit; }
   font-family: Literata, Georgia, serif;
   font-weight: 700;
 }
-.brand strong { display: block; font-family: Literata, Georgia, serif; font-size: 22px; letter-spacing: 0.04em; }
+.brand strong {
+  display: block;
+  font-family: Literata, Georgia, serif;
+  font-size: 18px;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+}
 .brand span { color: #c9d7c4; font-size: 12px; }
 
 .nav { display: flex; flex-direction: column; gap: 6px; }
@@ -146,10 +152,33 @@ h2 { font-size: 28px; }
   flex-wrap: wrap;
   align-items: center;
 }
+.row > input,
+.row > select,
+.row > textarea {
+  width: auto;
+  flex: 1 1 160px;
+  min-width: 0;
+}
 .row.actions {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 14px;
+}
+.item.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.item.editor > label {
+  margin: 0;
+}
+.item.editor > .check {
+  margin: 0;
+}
+.item.editor > .btn,
+.item.editor > button {
+  align-self: flex-start;
+  margin-top: 4px;
 }
 .spread { display: flex; justify-content: space-between; gap: 16px; align-items: center; }
 

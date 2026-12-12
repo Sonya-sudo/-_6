@@ -124,10 +124,12 @@ export function TemplateEditorPage() {
           <button className="btn" onClick={() => setTemplate({ ...template, disciplines: [...template.disciplines, { id: takeId(), name: "Новая дисциплина", coefficient: 1, important: false }] })}>+ Добавить дисциплину</button>
           <div className="card-list section">
             {template.disciplines.map((item) => (
-              <article key={item.id} className="item">
+              <article key={item.id} className="item editor">
                 <label className="check"><input type="checkbox" checked={item.important} onChange={(event) => updateDiscipline(item.id, { important: event.target.checked })} /> Важная дисциплина</label>
-                <label>Название</label>
-                <input value={item.name} onChange={(event) => updateDiscipline(item.id, { name: event.target.value })} placeholder="Например: Апорт" />
+                <div>
+                  <label>Название</label>
+                  <input value={item.name} onChange={(event) => updateDiscipline(item.id, { name: event.target.value })} placeholder="Например: Апорт" />
+                </div>
                 <div className="grid-2">
                   <div><label>Проходной балл</label><input type="number" value={item.passingScore ?? ""} onChange={(event) => updateDiscipline(item.id, { passingScore: event.target.value ? Number(event.target.value) : undefined })} placeholder="Например: 70" /></div>
                   <div><label>Коэффициент</label><input type="number" value={item.coefficient} onChange={(event) => updateDiscipline(item.id, { coefficient: Number(event.target.value) || 1 })} placeholder="Например: 1" /></div>
@@ -163,18 +165,22 @@ function CriterionEditor({ criterion, onChange, onDelete, takeId }: { criterion:
   const [radio, setRadio] = useState("");
   const [text, setText] = useState("");
   return (
-    <article className="item">
+    <article className="item editor">
       <label className="check"><input type="checkbox" checked={criterion.important} onChange={(event) => onChange({ important: event.target.checked })} /> Важный</label>
-      <label>Название</label>
-      <input value={criterion.name} onChange={(event) => onChange({ name: event.target.value })} placeholder="Например: Поведение" />
-      <label>Обычный вариант (выбрать один)</label>
-      <div className="row">
-        <input value={radio} onChange={(event) => setRadio(event.target.value)} placeholder="Например: Отлично" />
-        <button className="btn" onClick={() => {
-          if (!radio.trim()) return;
-          onChange({ radios: [...criterion.radios, { id: takeId(), value: radio.trim() }] });
-          setRadio("");
-        }}>Добавить вариант</button>
+      <div>
+        <label>Название</label>
+        <input value={criterion.name} onChange={(event) => onChange({ name: event.target.value })} placeholder="Например: Поведение" />
+      </div>
+      <div>
+        <label>Обычный вариант (выбрать один)</label>
+        <div className="row">
+          <input value={radio} onChange={(event) => setRadio(event.target.value)} placeholder="Например: Отлично" />
+          <button className="btn" onClick={() => {
+            if (!radio.trim()) return;
+            onChange({ radios: [...criterion.radios, { id: takeId(), value: radio.trim() }] });
+            setRadio("");
+          }}>Добавить вариант</button>
+        </div>
       </div>
       {criterion.radios.map((option) => (
         <div key={option.id} className="row">
@@ -182,14 +188,16 @@ function CriterionEditor({ criterion, onChange, onDelete, takeId }: { criterion:
           <button className="btn ghost sm" onClick={() => onChange({ radios: criterion.radios.filter((item) => item.id !== option.id) })}>Убрать</button>
         </div>
       ))}
-      <label>Текстовое поле</label>
-      <div className="row">
-        <input value={text} onChange={(event) => setText(event.target.value)} placeholder="Формулировка вопроса" />
-        <button className="btn" onClick={() => {
-          if (!text.trim()) return;
-          onChange({ texts: [...criterion.texts, { id: takeId(), prompt: text.trim() }] });
-          setText("");
-        }}>Добавить поле</button>
+      <div>
+        <label>Текстовое поле</label>
+        <div className="row">
+          <input value={text} onChange={(event) => setText(event.target.value)} placeholder="Формулировка вопроса" />
+          <button className="btn" onClick={() => {
+            if (!text.trim()) return;
+            onChange({ texts: [...criterion.texts, { id: takeId(), prompt: text.trim() }] });
+            setText("");
+          }}>Добавить поле</button>
+        </div>
       </div>
       {criterion.texts.map((option) => (
         <div key={option.id} className="row">

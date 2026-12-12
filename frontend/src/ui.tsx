@@ -164,9 +164,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <div className="app">
       <aside className="rail">
         <NavLink to="/" className="brand">
-          <img className="brand-logo" src="/logo.png" alt="Клуб 6" />
+          <img className="brand-logo" src="/logo-mark.png" alt="Дойч дратхаар" />
           <div>
-            <strong>Клуб 6</strong>
+            <strong>Дойч дратхаар</strong>
             <span>кинологический клуб</span>
           </div>
         </NavLink>
