@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { seedState } from "./seed";
 import type { AnswerLine, ClubEvent, ClubState, Dog, Entry, Kennel, Owner, ScoreLine, Template } from "./types";
 
-const KEY = "club6-frontend-v1";
+const KEY = "club6-frontend-v2";
 
 function load(): ClubState {
   try {

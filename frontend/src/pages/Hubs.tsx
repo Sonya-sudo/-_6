@@ -8,6 +8,7 @@ export function HomePage() {
       <Link to="/owners">Владельцы</Link>
       <Link to="/kennels">Питомники</Link>
       <Link to="/events">Календарь мероприятий</Link>
+      <Link to="/selection">Селекция</Link>
     </Hub>
   );
 }
