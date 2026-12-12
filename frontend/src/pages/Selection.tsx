@@ -1,12 +1,4 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type PointerEvent as ReactPointerEvent,
-  type ReactNode,
-  type WheelEvent as ReactWheelEvent,
-} from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   buildPedigree,
@@ -21,6 +13,8 @@ import { dogProfile, traitTone, TRAIT_CONSTRUCTOR_DEFAULTS, type TraitScore } fr
 import { formatDate, useClub } from "../store";
 import type { Dog } from "../types";
 import { Hub, PageTitle } from "../ui";
+
+const KINSHIP_DEPTHS = [1, 2, 3, 4, 5] as const;
 
 function dogLabel(dog: Dog) {
   return `${dog.name} · ${dog.chip}${dog.gender === "Male" ? " ♂" : " ♀"}`;
@@ -88,88 +82,117 @@ function TraitBars({ traits, title }: { traits: TraitScore[]; title: string }) {
   );
 }
 
-function PedigreeCanvas({ root }: { root: PedigreeNode }) {
-  const viewportRef = useRef<HTMLDivElement>(null);
-  const [transform, setTransform] = useState({ x: 40, y: 40, scale: 1 });
-  const drag = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
+type PedSlot = {
+  key: string;
+  role: string;
+  node?: PedigreeNode;
+  empty?: boolean;
+};
 
-  const onPointerDown = (event: ReactPointerEvent) => {
-    (event.target as Element).setPointerCapture?.(event.pointerId);
-    drag.current = { x: event.clientX, y: event.clientY, ox: transform.x, oy: transform.y };
-  };
-  const onPointerMove = (event: ReactPointerEvent) => {
-    if (!drag.current) return;
-    setTransform((current) => ({
-      ...current,
-      x: drag.current!.ox + (event.clientX - drag.current!.x),
-      y: drag.current!.oy + (event.clientY - drag.current!.y),
-    }));
-  };
-  const onPointerUp = () => {
-    drag.current = null;
-  };
-  const onWheel = (event: ReactWheelEvent) => {
-    event.preventDefault();
-    const delta = event.deltaY > 0 ? 0.9 : 1.1;
-    setTransform((current) => ({
-      ...current,
-      scale: Math.min(2.2, Math.max(0.45, current.scale * delta)),
-    }));
-  };
+function generationLabel(gen: number) {
+  if (gen === 0) return "0 · собака";
+  if (gen === 1) return "1 · родители";
+  if (gen === 2) return "2 · деды / бабки";
+  return `${gen} · предки`;
+}
 
-  const renderNode = (node: PedigreeNode, depth = 0): ReactNode => {
-    const accent = nodeAccent(node.profile);
+/** Flatten pedigree into fixed generation rows (no pan/drag). */
+function pedigreeRows(root: PedigreeNode, maxDepth: number): PedSlot[][] {
+  const rows: PedSlot[][] = [[{ key: root.key, role: "Собака", node: root }]];
+
+  let previous: PedSlot[] = rows[0];
+  for (let gen = 1; gen <= maxDepth; gen++) {
+    const next: PedSlot[] = [];
+    for (const slot of previous) {
+      const child = slot.node;
+      if (!child) {
+        next.push(
+          { key: `${slot.key}-f-empty`, role: "Отец", empty: true },
+          { key: `${slot.key}-m-empty`, role: "Мать", empty: true },
+        );
+        continue;
+      }
+      next.push({
+        key: child.father?.key ?? `${child.key}-f`,
+        role: "Отец",
+        node: child.father,
+        empty: !child.father,
+      });
+      next.push({
+        key: child.mother?.key ?? `${child.key}-m`,
+        role: "Мать",
+        node: child.mother,
+        empty: !child.mother,
+      });
+    }
+    rows.push(next);
+    previous = next;
+  }
+  return rows;
+}
+
+function PedigreeCard({ slot }: { slot: PedSlot }) {
+  if (slot.empty || !slot.node) {
     return (
-      <div className={`ped-branch depth-${depth}`} key={node.key}>
-        <div className={`ped-node accent-${accent}`} title={node.profile?.risks.map((r) => r.label).join(", ") || undefined}>
-          <strong>{node.name}</strong>
-          <span>
-            {node.dog ? (node.dog.gender === "Male" ? "кобель" : "сука") : "нет в реестре"}
-            {node.profile?.overall != null ? ` · ${node.profile.overall}/10` : ""}
-          </span>
-          {node.profile?.risks.length ? (
-            <em className="ped-risk">{node.profile.risks.map((risk) => risk.label).join(", ")}</em>
-          ) : null}
-        </div>
-        {(node.father || node.mother) && (
-          <div className="ped-parents">
-            {node.father ? renderNode(node.father, depth + 1) : <div className="ped-placeholder" />}
-            {node.mother ? renderNode(node.mother, depth + 1) : <div className="ped-placeholder" />}
-          </div>
-        )}
+      <div className="ped-card empty">
+        <div className="ped-role">{slot.role}</div>
+        <div className="muted tiny">нет данных</div>
       </div>
     );
-  };
+  }
+  const node = slot.node;
+  const accent = nodeAccent(node.profile);
+  return (
+    <div
+      className={`ped-card accent-${accent}`}
+      title={node.profile?.risks.map((risk) => risk.label).join(", ") || undefined}
+    >
+      <div className="ped-role">{slot.role}</div>
+      <strong>{node.name}</strong>
+      <span>
+        {node.dog ? (node.dog.gender === "Male" ? "кобель" : "сука") : "нет в реестре"}
+        {node.profile?.overall != null ? ` · ${node.profile.overall}/10` : ""}
+      </span>
+      {node.profile?.risks.length ? (
+        <em className="ped-risk">{node.profile.risks.map((risk) => risk.label).join(", ")}</em>
+      ) : null}
+    </div>
+  );
+}
+
+function PedigreeCanvas({ root, maxDepth = 3 }: { root: PedigreeNode; maxDepth?: number }) {
+  const rows = useMemo(() => pedigreeRows(root, maxDepth), [root, maxDepth]);
 
   return (
     <div className="ped-shell">
-      <div className="row actions ped-toolbar">
-        <button type="button" className="btn sm ghost" onClick={() => setTransform({ x: 40, y: 40, scale: 1 })}>
-          Сброс
-        </button>
-        <button type="button" className="btn sm ghost" onClick={() => setTransform((t) => ({ ...t, scale: Math.min(2.2, t.scale * 1.15) }))}>
-          +
-        </button>
-        <button type="button" className="btn sm ghost" onClick={() => setTransform((t) => ({ ...t, scale: Math.max(0.45, t.scale * 0.87) }))}>
-          −
-        </button>
-        <span className="muted tiny">Колесо — масштаб, перетаскивание — панорама</span>
-      </div>
-      <div
-        className="ped-viewport"
-        ref={viewportRef}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerLeave={onPointerUp}
-        onWheel={onWheel}
-      >
-        <div
-          className="ped-world"
-          style={{ transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})` }}
-        >
-          {renderNode(root)}
-        </div>
+      <p className="muted tiny" style={{ margin: 0 }}>
+        Ряды по коленам сверху вниз. У каждой карточки подписаны роль (отец / мать) и связь с рядом выше.
+      </p>
+      <div className="ped-board">
+        {rows.map((row, gen) => (
+          <div className="ped-gen" key={`gen-${gen}`}>
+            <div className="ped-gen-label">{generationLabel(gen)}</div>
+            {gen > 0 ? (
+              <div className="ped-connectors" aria-hidden>
+                {Array.from({ length: row.length / 2 }, (_, index) => (
+                  <div className="ped-fork" key={`fork-${gen}-${index}`}>
+                    <span className="ped-stem" />
+                    <span className="ped-bar" />
+                    <span className="ped-legs">
+                      <i />
+                      <i />
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            <div className={`ped-row cols-${row.length}`}>
+              {row.map((slot) => (
+                <PedigreeCard key={slot.key} slot={slot} />
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
       <div className="ped-legend muted tiny">
         <span className="swatch strong" /> сильные оценки
@@ -200,6 +223,7 @@ export function SelectionPairPage() {
   const [params] = useSearchParams();
   const [maleChip, setMaleChip] = useState<number | "">("");
   const [femaleChip, setFemaleChip] = useState<number | "">("");
+  const [depth, setDepth] = useState<number>(3);
 
   useEffect(() => {
     const male = Number(params.get("male") || "");
@@ -213,12 +237,12 @@ export function SelectionPairPage() {
 
   const analysis = useMemo(() => {
     if (!male || !female) return null;
-    const shared = commonAncestors(male, female, club.dogs);
-    const coi = inbreedingCoefficient(male, female, club.dogs);
+    const shared = commonAncestors(male, female, club.dogs, depth);
+    const coi = inbreedingCoefficient(male, female, club.dogs, depth);
     const maleProfile = dogProfile(male, club.entries, club.templates);
     const femaleProfile = dogProfile(female, club.entries, club.templates);
     return { shared, coi, maleProfile, femaleProfile };
-  }, [male, female, club.dogs, club.entries, club.templates]);
+  }, [male, female, depth, club.dogs, club.entries, club.templates]);
 
   return (
     <section>
@@ -236,6 +260,19 @@ export function SelectionPairPage() {
           <DogSelect label="Кобель" dogs={club.dogs} value={maleChip} onChange={setMaleChip} gender="Male" exclude={femaleChip} />
           <DogSelect label="Сука" dogs={club.dogs} value={femaleChip} onChange={setFemaleChip} gender="Female" exclude={maleChip} />
         </div>
+        <label style={{ marginTop: 12, maxWidth: 280 }}>
+          Глубина родства (колено)
+          <select value={depth} onChange={(event) => setDepth(Number(event.target.value))}>
+            {KINSHIP_DEPTHS.map((value) => (
+              <option key={value} value={value}>
+                {value} {value === 1 ? "колено" : value < 5 ? "колена" : "колен"}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="muted tiny" style={{ marginBottom: 0 }}>
+          Общие предки и инбридинг учитывают только пути не глубже выбранного колена.
+        </p>
       </div>
 
       {analysis && male && female ? (
@@ -244,12 +281,15 @@ export function SelectionPairPage() {
             <div className="panel metric">
               <div className="eyebrow">Инбридинг (мок)</div>
               <div className="metric-value">{formatCoi(analysis.coi)}</div>
-              <p className="muted">Упрощённый расчёт по общим предкам до 5 колен. Для решений по разведению позже подключится сервер.</p>
+              <p className="muted">
+                Упрощённый расчёт по общим предкам до {depth} {depth === 1 ? "колена" : "колен"}. Для решений по
+                разведению позже подключится сервер.
+              </p>
             </div>
             <div className="panel">
-              <h3>Общие предки</h3>
+              <h3>Общие предки · до {depth} кол.</h3>
               {analysis.shared.length === 0 ? (
-                <p className="muted">В доступной глубине общих предков нет.</p>
+                <p className="muted">В выбранной глубине общих предков нет.</p>
               ) : (
                 <div className="table-wrap">
                   <table>
@@ -329,10 +369,11 @@ export function SelectionPairPage() {
 export function SelectionPedigreePage() {
   const club = useClub();
   const [chip, setChip] = useState<number | "">(9001001);
+  const [depth, setDepth] = useState(3);
   const dog = club.dogs.find((item) => item.chip === chip);
   const tree = useMemo(
-    () => (dog ? buildPedigree(dog, club.dogs, club.entries, club.templates, 3) : null),
-    [dog, club.dogs, club.entries, club.templates],
+    () => (dog ? buildPedigree(dog, club.dogs, club.entries, club.templates, depth) : null),
+    [dog, depth, club.dogs, club.entries, club.templates],
   );
 
   return (
@@ -343,7 +384,19 @@ export function SelectionPedigreePage() {
         </Link>
       </PageTitle>
       <div className="panel" style={{ marginBottom: 14 }}>
-        <DogSelect label="Собака" dogs={club.dogs} value={chip} onChange={setChip} />
+        <div className="grid-2">
+          <DogSelect label="Собака" dogs={club.dogs} value={chip} onChange={setChip} />
+          <label>
+            Глубина дерева (колено)
+            <select value={depth} onChange={(event) => setDepth(Number(event.target.value))}>
+              {[1, 2, 3].map((value) => (
+                <option key={value} value={value}>
+                  {value} {value === 1 ? "колено" : "колена"}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         {dog ? (
           <p className="muted">
             {dog.breed} · рожд. {formatDate(dog.birthDate)}
@@ -351,7 +404,7 @@ export function SelectionPedigreePage() {
           </p>
         ) : null}
       </div>
-      {tree ? <PedigreeCanvas root={tree} /> : <p className="muted">Выберите собаку.</p>}
+      {tree ? <PedigreeCanvas root={tree} maxDepth={depth} /> : <p className="muted">Выберите собаку.</p>}
     </section>
   );
 }
