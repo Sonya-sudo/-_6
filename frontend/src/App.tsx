@@ -1,0 +1,42 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import { Shell } from "./ui";
+import { DogsHub, EventsHub, HomePage, KennelsHub, OwnersHub } from "./pages/Hubs";
+import { DogFilePage, DogFormPage } from "./pages/Dogs";
+import { OwnerFilePage, OwnerFormPage } from "./pages/Owners";
+import { KennelFilePage, KennelFormPage } from "./pages/Kennels";
+import { ArchivePage, NewEventPage, ResultCardPage, SchedulePage } from "./pages/Events";
+import { ScoringPage } from "./pages/Scoring";
+import { TemplateEditorPage, TemplateListPage, TemplateViewPage } from "./pages/Templates";
+
+export function App() {
+  return (
+    <Shell>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/dogs" element={<DogsHub />} />
+        <Route path="/dogs/file" element={<DogFilePage />} />
+        <Route path="/dogs/new" element={<DogFormPage mode="new" />} />
+        <Route path="/dogs/:chip" element={<DogFormPage mode="edit" />} />
+        <Route path="/owners" element={<OwnersHub />} />
+        <Route path="/owners/file" element={<OwnerFilePage />} />
+        <Route path="/owners/new" element={<OwnerFormPage mode="new" />} />
+        <Route path="/owners/:id" element={<OwnerFormPage mode="edit" />} />
+        <Route path="/kennels" element={<KennelsHub />} />
+        <Route path="/kennels/file" element={<KennelFilePage />} />
+        <Route path="/kennels/new" element={<KennelFormPage mode="new" />} />
+        <Route path="/kennels/:id" element={<KennelFormPage mode="edit" />} />
+        <Route path="/events" element={<EventsHub />} />
+        <Route path="/events/schedule" element={<SchedulePage />} />
+        <Route path="/events/templates" element={<TemplateListPage />} />
+        <Route path="/events/templates/new" element={<TemplateEditorPage />} />
+        <Route path="/events/templates/:id" element={<TemplateEditorPage />} />
+        <Route path="/events/templates/:id/view" element={<TemplateViewPage />} />
+        <Route path="/events/new" element={<NewEventPage />} />
+        <Route path="/events/archive" element={<ArchivePage />} />
+        <Route path="/events/:id" element={<ScoringPage />} />
+        <Route path="/events/:id/card" element={<ResultCardPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Shell>
+  );
+}
