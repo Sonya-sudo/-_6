@@ -532,8 +532,7 @@ tr.clickable:hover, tr.selected { background: #f6f3e8; }
   pointer-events: none;
 }
 
-.auth-paw,
-.home-paw {
+.auth-paw {
   position: absolute;
   left: 6%;
   bottom: 8%;
@@ -542,6 +541,28 @@ tr.clickable:hover, tr.selected { background: #f6f3e8; }
   filter: invert(1) sepia(0.4) hue-rotate(60deg);
   mix-blend-mode: screen;
 }
+
+.home-trail {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.home-paw {
+  position: absolute;
+  width: clamp(58px, 7.5vw, 92px);
+  height: auto;
+  filter: invert(1) sepia(0.4) hue-rotate(55deg) brightness(1.08);
+  mix-blend-mode: screen;
+  transform-origin: center;
+}
+/* Alternating left/right prints walking up the left side, fading ahead */
+.home-paw.p1 { left: 6%;  bottom: 6%;  opacity: 0.2;  transform: rotate(-18deg); }
+.home-paw.p2 { left: 13%; bottom: 17%; opacity: 0.17; transform: rotate(14deg) scaleX(-1); }
+.home-paw.p3 { left: 7%;  bottom: 29%; opacity: 0.14; transform: rotate(-10deg); }
+.home-paw.p4 { left: 15%; bottom: 41%; opacity: 0.11; transform: rotate(16deg) scaleX(-1); }
+.home-paw.p5 { left: 9%;  bottom: 53%; opacity: 0.09; transform: rotate(-14deg); }
+.home-paw.p6 { left: 17%; bottom: 65%; opacity: 0.06; transform: rotate(11deg) scaleX(-1); }
 
 .auth-panel {
   position: relative;
@@ -705,5 +726,8 @@ tr.clickable:hover, tr.selected { background: #f6f3e8; }
     transform: none;
     max-height: 48vh;
   }
-  .auth-paw, .home-paw { opacity: 0.08; }
+  .auth-paw { opacity: 0.08; }
+  .home-paw.p5,
+  .home-paw.p6 { display: none; }
+  .home-paw { width: 56px; opacity: 0.1; }
 }
