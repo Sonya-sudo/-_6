@@ -15,9 +15,7 @@ export function HomePage() {
           <div className="home-copy">
             <div className="eyebrow">Главное меню</div>
             <h1>Deutsch Drahthaar</h1>
-            <p className="lede">
-              Картотеки, испытания и селекция в одном клубе. Выберите раздел — дальше навигация идёт через боковое меню.
-            </p>
+            <p className="lede">Картотеки, испытания и селекция. Дальше — через боковое меню.</p>
           </div>
 
           <div className="home-menu">
