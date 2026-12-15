@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { RedirectIfAuthed, RequireAuth } from "./auth";
 import { Shell } from "./ui";
 import { DogsHub, EventsHub, HomePage, KennelsHub, OwnersHub } from "./pages/Hubs";
 import { DogFilePage, DogFormPage } from "./pages/Dogs";
@@ -14,12 +15,46 @@ import {
   SelectionPedigreePage,
   SelectionTraitsPage,
 } from "./pages/Selection";
+import { LoginPage, RegisterPage } from "./pages/Auth";
+
+function AppShell() {
+  return (
+    <RequireAuth>
+      <Shell>
+        <Outlet />
+      </Shell>
+    </RequireAuth>
+  );
+}
 
 export function App() {
   return (
-    <Shell>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
+    <Routes>
+      <Route
+        path="/login"
+        element={
+          <RedirectIfAuthed>
+            <LoginPage />
+          </RedirectIfAuthed>
+        }
+      />
+      <Route
+        path="/register"
+        element={
+          <RedirectIfAuthed>
+            <RegisterPage />
+          </RedirectIfAuthed>
+        }
+      />
+      <Route
+        path="/"
+        element={
+          <RequireAuth>
+            <HomePage />
+          </RequireAuth>
+        }
+      />
+      <Route element={<AppShell />}>
         <Route path="/dogs" element={<DogsHub />} />
         <Route path="/dogs/file" element={<DogFilePage />} />
         <Route path="/dogs/new" element={<DogFormPage mode="new" />} />
@@ -47,8 +82,8 @@ export function App() {
         <Route path="/selection/pedigree" element={<SelectionPedigreePage />} />
         <Route path="/selection/partners" element={<SelectionPartnersPage />} />
         <Route path="/selection/traits" element={<SelectionTraitsPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </Shell>
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
