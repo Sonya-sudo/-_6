@@ -7,14 +7,7 @@ export function HomePage() {
       <div className="home-atmosphere" aria-hidden>
         <div className="home-wash" />
         <div className="home-grain" />
-        <div className="home-trail">
-          <img className="home-paw p1" src="/paw.jpg" alt="" />
-          <img className="home-paw p2" src="/paw.jpg" alt="" />
-          <img className="home-paw p3" src="/paw.jpg" alt="" />
-          <img className="home-paw p4" src="/paw.jpg" alt="" />
-          <img className="home-paw p5" src="/paw.jpg" alt="" />
-          <img className="home-paw p6" src="/paw.jpg" alt="" />
-        </div>
+        <img className="home-paw" src="/paw.jpg" alt="" />
         <img className="home-figure" src="/drahthaar-figure.png" alt="" />
       </div>
 

@@ -23,7 +23,7 @@ function AuthAtmosphere({
         <div className="auth-brand">
           <img src="/logo-mark.png" alt="" />
           <div>
-            <strong>Дойч дратхаар</strong>
+            <strong>Deutsch Drahthaar</strong>
             <span>кинологический клуб</span>
           </div>
         </div>
