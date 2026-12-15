@@ -29,7 +29,7 @@ export function HomePage() {
       </div>
 
       <div className="home-stage">
-        <div className="home-left">
+        <div className="home-panel">
           <div className="home-copy">
             <div className="eyebrow">Главное меню</div>
             <h1>Deutsch Drahthaar</h1>
