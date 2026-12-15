@@ -482,6 +482,14 @@ tr.clickable:hover, tr.selected { background: #f6f3e8; }
   color: #142016;
   background: #0c3d18;
 }
+.auth-screen {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 24px 20px 10vh;
+  box-sizing: border-box;
+}
 .home-screen {
   height: 100vh;
   max-height: 100dvh;
@@ -618,7 +626,7 @@ tr.clickable:hover, tr.selected { background: #f6f3e8; }
   position: relative;
   z-index: 1;
   width: min(420px, calc(100% - 40px));
-  margin: 8vh auto;
+  margin: 0;
   padding: 28px 26px 24px;
   border-radius: 22px;
   background: rgba(255, 253, 248, 0.92);
