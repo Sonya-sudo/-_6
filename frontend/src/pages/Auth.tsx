@@ -16,7 +16,7 @@ function AuthAtmosphere({
       <div className="auth-atmosphere" aria-hidden>
         <div className="auth-wash" />
         <div className="auth-grain" />
-        <img className="auth-figure" src="/logo-mark.png" alt="" />
+        <img className="auth-figure" src="/drahthaar-figure.png" alt="" />
         <img className="auth-paw" src="/paw.jpg" alt="" />
       </div>
       <div className="auth-panel">

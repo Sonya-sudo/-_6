@@ -8,7 +8,8 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; }
-button, input, select, textarea { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; }
+button { color: inherit; }
 a { color: inherit; }
 
 .app {
@@ -207,9 +208,22 @@ input, select, textarea {
   background: white;
   border-radius: 10px;
   padding: 8px 10px;
+  color: #142016;
+  caret-color: #142016;
 }
+input::placeholder,
+textarea::placeholder {
+  color: #6b7466;
+  opacity: 1;
+}
+select option { color: #142016; background: #fff; }
 textarea { min-height: 72px; resize: vertical; }
-.filters input, .filters select { background: #f7f3e8; }
+.filters input,
+.filters select,
+.filters textarea {
+  background: #f7f3e8;
+  color: #142016;
+}
 
 .table-wrap { overflow: auto; }
 table { width: 100%; border-collapse: collapse; }
@@ -500,23 +514,23 @@ tr.clickable:hover, tr.selected { background: #f6f3e8; }
 .auth-figure,
 .home-figure {
   position: absolute;
-  right: -4%;
-  bottom: -8%;
-  width: min(58vw, 620px);
-  height: auto;
-  object-fit: cover;
-  object-position: center top;
-  border-radius: 28% 42% 18% 36%;
-  filter: saturate(0.85) contrast(1.05) brightness(0.92);
-  mix-blend-mode: luminosity;
-  opacity: 0.88;
-  mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 78%, transparent 100%),
-    linear-gradient(180deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 78%, transparent 100%),
-    linear-gradient(180deg, transparent 0%, #000 16%, #000 84%, transparent 100%);
+  right: -2%;
+  top: 4%;
+  bottom: 0;
+  width: min(62vw, 720px);
+  height: min(96vh, 900px);
+  object-fit: contain;
+  object-position: right bottom;
+  filter: contrast(1.06) saturate(0.95);
+  mix-blend-mode: screen;
+  opacity: 0.96;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 100%),
+    linear-gradient(180deg, transparent 0%, #000 10%, #000 78%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 100%),
+    linear-gradient(180deg, transparent 0%, #000 10%, #000 78%, transparent 100%);
   -webkit-mask-composite: source-in;
   mask-composite: intersect;
-  transform: rotate(-2deg);
+  pointer-events: none;
 }
 
 .auth-paw,
@@ -681,10 +695,12 @@ tr.clickable:hover, tr.selected { background: #f6f3e8; }
   .home-stage { grid-template-columns: 1fr; padding: 28px 20px 40px; min-height: auto; }
   .home-top { padding: 20px 20px 0; flex-wrap: wrap; }
   .auth-figure, .home-figure {
-    width: min(90vw, 420px);
-    right: -18%;
-    bottom: -4%;
-    opacity: 0.55;
+    width: min(100vw, 520px);
+    right: -22%;
+    top: auto;
+    bottom: -6%;
+    height: min(70vh, 520px);
+    opacity: 0.72;
   }
   .auth-paw, .home-paw { opacity: 0.08; }
 }

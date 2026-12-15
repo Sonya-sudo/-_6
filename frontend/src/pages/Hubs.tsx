@@ -10,7 +10,7 @@ export function HomePage() {
       <div className="home-atmosphere" aria-hidden>
         <div className="home-wash" />
         <div className="home-grain" />
-        <img className="home-figure" src="/logo-mark.png" alt="" />
+        <img className="home-figure" src="/drahthaar-figure.png" alt="" />
         <img className="home-paw" src="/paw.jpg" alt="" />
       </div>
 
