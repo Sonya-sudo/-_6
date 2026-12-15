@@ -485,9 +485,9 @@ tr.clickable:hover, tr.selected { background: #f6f3e8; }
 .auth-screen {
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+  justify-content: center;
   align-items: center;
-  padding: 24px 20px 10vh;
+  padding: 24px 20px;
   box-sizing: border-box;
 }
 .home-screen {
