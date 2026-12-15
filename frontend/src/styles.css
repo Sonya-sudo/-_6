@@ -483,11 +483,11 @@ tr.clickable:hover, tr.selected { background: #f6f3e8; }
   background: #0c3d18;
 }
 .auth-screen {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  padding: 24px 20px;
+  /* Lock to viewport so panel mid-point == screen mid-point */
+  height: 100dvh;
+  min-height: 100dvh;
+  max-height: 100dvh;
+  padding: 0;
   box-sizing: border-box;
 }
 .home-screen {
@@ -501,6 +501,7 @@ tr.clickable:hover, tr.selected { background: #f6f3e8; }
   position: absolute;
   inset: 0;
   pointer-events: none;
+  z-index: 0;
 }
 
 .auth-wash,
@@ -623,9 +624,15 @@ tr.clickable:hover, tr.selected { background: #f6f3e8; }
 }
 
 .auth-panel {
-  position: relative;
-  z-index: 1;
+  /* Geometric center of the card = center of the viewport */
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
   width: min(420px, calc(100% - 40px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
   margin: 0;
   padding: 28px 26px 24px;
   border-radius: 22px;
