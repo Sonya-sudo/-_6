@@ -1,65 +1,47 @@
 import { Link } from "react-router-dom";
-import { useAuth } from "../auth";
 import { Hub } from "../ui";
 
 export function HomePage() {
-  const auth = useAuth();
-
   return (
     <section className="home-screen">
       <div className="home-atmosphere" aria-hidden>
         <div className="home-wash" />
         <div className="home-grain" />
         <img className="home-figure" src="/drahthaar-figure.png" alt="" />
-        <img className="home-paw" src="/paw.jpg" alt="" />
-      </div>
-
-      <div className="home-top">
-        <div className="auth-brand home-brand">
-          <img src="/logo-mark.png" alt="" />
-          <div>
-            <strong>Дойч дратхаар</strong>
-            <span>кинологический клуб</span>
-          </div>
-        </div>
-        <div className="home-user">
-          <span className="muted">{auth.user?.name}</span>
-          <button type="button" className="btn sm ghost" onClick={() => auth.logout()}>
-            Выйти
-          </button>
-        </div>
       </div>
 
       <div className="home-stage">
-        <div className="home-copy">
-          <div className="eyebrow">Главное меню</div>
-          <h1>Дойч дратхаар</h1>
-          <p className="lede">
-            Картотеки, испытания и селекция в одном клубе. Выберите раздел — дальше навигация идёт через боковое меню.
-          </p>
-        </div>
+        <div className="home-left">
+          <div className="home-copy">
+            <div className="eyebrow">Главное меню</div>
+            <h1>Deutsch Drahthaar</h1>
+            <p className="lede">
+              Картотеки, испытания и селекция в одном клубе. Выберите раздел — дальше навигация идёт через боковое меню.
+            </p>
+          </div>
 
-        <div className="home-menu">
-          <Link to="/dogs" className="home-tile">
-            <strong>Собаки</strong>
-            <span>Картотека и регистрация</span>
-          </Link>
-          <Link to="/owners" className="home-tile">
-            <strong>Владельцы</strong>
-            <span>Картотека владельцев</span>
-          </Link>
-          <Link to="/kennels" className="home-tile">
-            <strong>Питомники</strong>
-            <span>Реестр питомников</span>
-          </Link>
-          <Link to="/events" className="home-tile">
-            <strong>Мероприятия</strong>
-            <span>Расписание и архив</span>
-          </Link>
-          <Link to="/selection" className="home-tile">
-            <strong>Селекция</strong>
-            <span>Пары, родословная, подбор</span>
-          </Link>
+          <div className="home-menu">
+            <Link to="/dogs" className="home-tile">
+              <strong>Собаки</strong>
+              <span>Картотека и регистрация</span>
+            </Link>
+            <Link to="/owners" className="home-tile">
+              <strong>Владельцы</strong>
+              <span>Картотека владельцев</span>
+            </Link>
+            <Link to="/kennels" className="home-tile">
+              <strong>Питомники</strong>
+              <span>Реестр питомников</span>
+            </Link>
+            <Link to="/events" className="home-tile">
+              <strong>Мероприятия</strong>
+              <span>Расписание и архив</span>
+            </Link>
+            <Link to="/selection" className="home-tile">
+              <strong>Селекция</strong>
+              <span>Пары, родословная, подбор</span>
+            </Link>
+          </div>
         </div>
       </div>
     </section>
