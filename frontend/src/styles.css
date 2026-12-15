@@ -533,6 +533,17 @@ tr.clickable:hover, tr.selected { background: #f6f3e8; }
   z-index: 1;
 }
 
+/* Auth: paws first, then dog fades in after the trail story */
+@keyframes figure-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.auth-screen .auth-figure {
+  opacity: 0;
+  animation: figure-reveal 0.9s ease forwards;
+  animation-delay: 1.4s; /* after last paw ~0.83s + 0.55s */
+}
+
 .paw-trail {
   position: absolute;
   inset: 0;
@@ -596,6 +607,10 @@ tr.clickable:hover, tr.selected { background: #f6f3e8; }
   .home-screen .trail-right .paw-print {
     animation: none;
     opacity: var(--paw-o, 0.12);
+  }
+  .auth-screen .auth-figure {
+    animation: none;
+    opacity: 1;
   }
 }
 
