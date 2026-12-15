@@ -530,26 +530,17 @@ tr.clickable:hover, tr.selected { background: #f6f3e8; }
   filter: drop-shadow(0 18px 40px rgba(0, 0, 0, 0.5));
   opacity: 1;
   pointer-events: none;
+  z-index: 1;
 }
 
-.auth-paw {
-  position: absolute;
-  left: 6%;
-  bottom: 8%;
-  width: min(22vw, 180px);
-  opacity: 0.12;
-  filter: invert(1) sepia(0.4) hue-rotate(60deg);
-  mix-blend-mode: screen;
-}
-
-.home-trail {
+.paw-trail {
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: 0;
 }
-/* Same treatment as the original single paw — only pose/opacity differ */
-.home-paw {
+
+.paw-print {
   position: absolute;
   width: min(22vw, 180px);
   height: auto;
@@ -558,13 +549,22 @@ tr.clickable:hover, tr.selected { background: #f6f3e8; }
   mix-blend-mode: screen;
   transform-origin: center;
 }
-.home-paw.p1 { left: 3%;  bottom: 2%;  opacity: 0.14; transform: rotate(-16deg); }
-.home-paw.p2 { left: 11%; bottom: 14%; opacity: 0.13; transform: rotate(12deg) scaleX(-1); }
-.home-paw.p3 { left: 4%;  bottom: 28%; opacity: 0.12; transform: rotate(-10deg); }
-.home-paw.p4 { left: 12%; bottom: 42%; opacity: 0.11; transform: rotate(14deg) scaleX(-1); }
-.home-paw.p5 { left: 5%;  bottom: 56%; opacity: 0.1;  transform: rotate(-12deg); }
-.home-paw.p6 { left: 13%; bottom: 70%; opacity: 0.09; transform: rotate(11deg) scaleX(-1); }
-.home-paw.p7 { left: 6%;  bottom: 84%; opacity: 0.07; transform: rotate(-9deg); }
+/* Left trail: corner → top */
+.paw-print.p1 { left: 3%;  bottom: 2%;  opacity: 0.14; transform: rotate(-16deg); }
+.paw-print.p2 { left: 11%; bottom: 14%; opacity: 0.13; transform: rotate(12deg) scaleX(-1); }
+.paw-print.p3 { left: 4%;  bottom: 28%; opacity: 0.12; transform: rotate(-10deg); }
+.paw-print.p4 { left: 12%; bottom: 42%; opacity: 0.11; transform: rotate(14deg) scaleX(-1); }
+.paw-print.p5 { left: 5%;  bottom: 56%; opacity: 0.1;  transform: rotate(-12deg); }
+.paw-print.p6 { left: 13%; bottom: 70%; opacity: 0.09; transform: rotate(11deg) scaleX(-1); }
+.paw-print.p7 { left: 6%;  bottom: 84%; opacity: 0.07; transform: rotate(-9deg); }
+/* Right trail: behind the dog figure */
+.paw-print.r1 { right: 6%;  bottom: 4%;  left: auto; opacity: 0.12; transform: rotate(14deg); }
+.paw-print.r2 { right: 14%; bottom: 16%; left: auto; opacity: 0.11; transform: rotate(-12deg) scaleX(-1); }
+.paw-print.r3 { right: 5%;  bottom: 30%; left: auto; opacity: 0.1;  transform: rotate(10deg); }
+.paw-print.r4 { right: 13%; bottom: 44%; left: auto; opacity: 0.09; transform: rotate(-14deg) scaleX(-1); }
+.paw-print.r5 { right: 4%;  bottom: 58%; left: auto; opacity: 0.08; transform: rotate(12deg); }
+.paw-print.r6 { right: 12%; bottom: 72%; left: auto; opacity: 0.07; transform: rotate(-11deg) scaleX(-1); }
+.paw-print.r7 { right: 7%;  bottom: 86%; left: auto; opacity: 0.06; transform: rotate(9deg); }
 
 .auth-panel {
   position: relative;
@@ -721,8 +721,9 @@ tr.clickable:hover, tr.selected { background: #f6f3e8; }
     transform: none;
     max-height: 48vh;
   }
-  .auth-paw { opacity: 0.08; }
-  .home-paw { width: min(34vw, 120px); }
-  .home-paw.p6,
-  .home-paw.p7 { display: none; }
+  .paw-print { width: min(34vw, 120px); }
+  .paw-print.p6,
+  .paw-print.p7,
+  .paw-print.r6,
+  .paw-print.r7 { display: none; }
 }

@@ -16,8 +16,16 @@ function AuthAtmosphere({
       <div className="auth-atmosphere" aria-hidden>
         <div className="auth-wash" />
         <div className="auth-grain" />
+        <div className="paw-trail trail-left">
+          <img className="paw-print p1" src="/paw.png" alt="" />
+          <img className="paw-print p2" src="/paw.png" alt="" />
+          <img className="paw-print p3" src="/paw.png" alt="" />
+          <img className="paw-print p4" src="/paw.png" alt="" />
+          <img className="paw-print p5" src="/paw.png" alt="" />
+          <img className="paw-print p6" src="/paw.png" alt="" />
+          <img className="paw-print p7" src="/paw.png" alt="" />
+        </div>
         <img className="auth-figure" src="/drahthaar-figure.png" alt="" />
-        <img className="auth-paw" src="/paw.png" alt="" />
       </div>
       <div className="auth-panel">
         <div className="auth-brand">

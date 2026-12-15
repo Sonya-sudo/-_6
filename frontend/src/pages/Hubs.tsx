@@ -7,14 +7,23 @@ export function HomePage() {
       <div className="home-atmosphere" aria-hidden>
         <div className="home-wash" />
         <div className="home-grain" />
-        <div className="home-trail">
-          <img className="home-paw p1" src="/paw.png" alt="" />
-          <img className="home-paw p2" src="/paw.png" alt="" />
-          <img className="home-paw p3" src="/paw.png" alt="" />
-          <img className="home-paw p4" src="/paw.png" alt="" />
-          <img className="home-paw p5" src="/paw.png" alt="" />
-          <img className="home-paw p6" src="/paw.png" alt="" />
-          <img className="home-paw p7" src="/paw.png" alt="" />
+        <div className="paw-trail trail-left">
+          <img className="paw-print p1" src="/paw.png" alt="" />
+          <img className="paw-print p2" src="/paw.png" alt="" />
+          <img className="paw-print p3" src="/paw.png" alt="" />
+          <img className="paw-print p4" src="/paw.png" alt="" />
+          <img className="paw-print p5" src="/paw.png" alt="" />
+          <img className="paw-print p6" src="/paw.png" alt="" />
+          <img className="paw-print p7" src="/paw.png" alt="" />
+        </div>
+        <div className="paw-trail trail-right">
+          <img className="paw-print r1" src="/paw.png" alt="" />
+          <img className="paw-print r2" src="/paw.png" alt="" />
+          <img className="paw-print r3" src="/paw.png" alt="" />
+          <img className="paw-print r4" src="/paw.png" alt="" />
+          <img className="paw-print r5" src="/paw.png" alt="" />
+          <img className="paw-print r6" src="/paw.png" alt="" />
+          <img className="paw-print r7" src="/paw.png" alt="" />
         </div>
         <img className="home-figure" src="/drahthaar-figure.png" alt="" />
       </div>
