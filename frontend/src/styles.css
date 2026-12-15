@@ -532,16 +532,39 @@ tr.clickable:hover, tr.selected { background: #f6f3e8; }
   pointer-events: none;
 }
 
-.auth-paw,
-.home-paw {
+.auth-paw {
   position: absolute;
   left: 6%;
   bottom: 8%;
   width: min(22vw, 180px);
-  opacity: 0.1;
+  opacity: 0.12;
   filter: invert(1) sepia(0.4) hue-rotate(60deg);
   mix-blend-mode: screen;
 }
+
+.home-trail {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+/* Same treatment as the original single paw — only pose/opacity differ */
+.home-paw {
+  position: absolute;
+  width: min(22vw, 180px);
+  height: auto;
+  opacity: 0.12;
+  filter: invert(1) sepia(0.4) hue-rotate(60deg);
+  mix-blend-mode: screen;
+  transform-origin: center;
+}
+.home-paw.p1 { left: 3%;  bottom: 2%;  opacity: 0.14; transform: rotate(-16deg); }
+.home-paw.p2 { left: 11%; bottom: 14%; opacity: 0.13; transform: rotate(12deg) scaleX(-1); }
+.home-paw.p3 { left: 4%;  bottom: 28%; opacity: 0.12; transform: rotate(-10deg); }
+.home-paw.p4 { left: 12%; bottom: 42%; opacity: 0.11; transform: rotate(14deg) scaleX(-1); }
+.home-paw.p5 { left: 5%;  bottom: 56%; opacity: 0.1;  transform: rotate(-12deg); }
+.home-paw.p6 { left: 13%; bottom: 70%; opacity: 0.09; transform: rotate(11deg) scaleX(-1); }
+.home-paw.p7 { left: 6%;  bottom: 84%; opacity: 0.07; transform: rotate(-9deg); }
 
 .auth-panel {
   position: relative;
@@ -558,21 +581,14 @@ tr.clickable:hover, tr.selected { background: #f6f3e8; }
 
 .auth-brand {
   display: flex;
-  gap: 12px;
-  align-items: center;
+  flex-direction: column;
+  gap: 2px;
   margin-bottom: 18px;
-}
-.auth-brand img {
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  object-fit: cover;
-  display: block;
 }
 .auth-brand strong {
   display: block;
   font-family: Literata, Georgia, serif;
-  font-size: 18px;
+  font-size: 20px;
   line-height: 1.2;
 }
 .auth-brand span {
@@ -705,6 +721,8 @@ tr.clickable:hover, tr.selected { background: #f6f3e8; }
     transform: none;
     max-height: 48vh;
   }
-  .auth-paw,
-  .home-paw { opacity: 0.08; }
+  .auth-paw { opacity: 0.08; }
+  .home-paw { width: min(34vw, 120px); }
+  .home-paw.p6,
+  .home-paw.p7 { display: none; }
 }

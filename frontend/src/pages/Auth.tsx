@@ -17,15 +17,12 @@ function AuthAtmosphere({
         <div className="auth-wash" />
         <div className="auth-grain" />
         <img className="auth-figure" src="/drahthaar-figure.png" alt="" />
-        <img className="auth-paw" src="/paw.jpg" alt="" />
+        <img className="auth-paw" src="/paw.png" alt="" />
       </div>
       <div className="auth-panel">
         <div className="auth-brand">
-          <img src="/logo-mark.png" alt="" />
-          <div>
-            <strong>Deutsch Drahthaar</strong>
-            <span>кинологический клуб</span>
-          </div>
+          <strong>Deutsch Drahthaar</strong>
+          <span>кинологический клуб</span>
         </div>
         <h1>{title}</h1>
         <p className="lede">{lede}</p>
