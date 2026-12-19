@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
 
 function AuthAtmosphere({
@@ -43,13 +43,13 @@ function AuthAtmosphere({
 export function LoginPage() {
   const auth = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
+  const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const result = auth.login(email, password);
+    const result = auth.login(login, password);
     if (result) {
       setError(result);
       return;
@@ -58,12 +58,18 @@ export function LoginPage() {
   };
 
   return (
-    <AuthAtmosphere title="Вход" lede="Локальная сессия в браузере. Серверная авторизация подключится позже.">
+    <AuthAtmosphere title="Вход" lede="Учётки выдаёт селекционер. Публичной регистрации нет.">
       <form className="auth-form" onSubmit={onSubmit}>
         {error ? <div className="error">{error}</div> : null}
         <label>
-          Email
-          <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          Логин
+          <input
+            type="text"
+            autoComplete="username"
+            value={login}
+            onChange={(e) => setLogin(e.target.value)}
+            required
+          />
         </label>
         <label>
           Пароль
@@ -79,60 +85,8 @@ export function LoginPage() {
           Войти
         </button>
       </form>
-      <p className="auth-switch muted">
-        Нет аккаунта? <Link to="/register">Регистрация</Link>
-      </p>
-    </AuthAtmosphere>
-  );
-}
-
-export function RegisterPage() {
-  const auth = useAuth();
-  const navigate = useNavigate();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
-  const onSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    const result = auth.register(name, email, password);
-    if (result) {
-      setError(result);
-      return;
-    }
-    navigate("/", { replace: true });
-  };
-
-  return (
-    <AuthAtmosphere title="Регистрация" lede="Создайте локальный профиль клуба. Данные остаются в этом браузере.">
-      <form className="auth-form" onSubmit={onSubmit}>
-        {error ? <div className="error">{error}</div> : null}
-        <label>
-          Имя
-          <input type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
-        </label>
-        <label>
-          Email
-          <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        </label>
-        <label>
-          Пароль
-          <input
-            type="password"
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            minLength={4}
-          />
-        </label>
-        <button className="btn" type="submit">
-          Создать аккаунт
-        </button>
-      </form>
-      <p className="auth-switch muted">
-        Уже есть аккаунт? <Link to="/login">Войти</Link>
+      <p className="auth-switch muted tiny">
+        Демо: selektor / selektor — селекционер; zavodchik / zavodchik; vladelec / vladelec; expert / expert.
       </p>
     </AuthAtmosphere>
   );

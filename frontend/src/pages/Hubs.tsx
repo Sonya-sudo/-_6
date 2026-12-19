@@ -1,7 +1,9 @@
 import { Link } from "react-router-dom";
+import { ROLE_LABELS, useAuth } from "../auth";
 import { Hub } from "../ui";
 
 export function HomePage() {
+  const auth = useAuth();
   return (
     <section className="home-screen">
       <div className="home-atmosphere" aria-hidden>
@@ -34,6 +36,11 @@ export function HomePage() {
             <div className="eyebrow">Главное меню</div>
             <h1>Deutsch Drahthaar</h1>
             <p className="lede">Картотеки, испытания и селекция. Дальше — через боковое меню.</p>
+            {auth.user ? (
+              <p className="lede">
+                {auth.user.login} · {ROLE_LABELS[auth.user.role]}
+              </p>
+            ) : null}
           </div>
 
           <div className="home-menu">
@@ -57,6 +64,12 @@ export function HomePage() {
               <strong>Селекция</strong>
               <span>Пары, родословная, подбор</span>
             </Link>
+            {auth.user?.role === "selector" ? (
+              <Link to="/accounts" className="home-tile">
+                <strong>Создать учётку</strong>
+                <span>Логин, пароль и роль — только селекционер</span>
+              </Link>
+            ) : null}
           </div>
         </div>
       </div>
