@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { NavLink } from "react-router-dom";
+import { ROLE_LABELS, useAuth } from "./auth";
 import { useClub } from "./store";
 
 /** Keep at most 10 national digits; strip leading 7/8 country code if pasted. */
@@ -160,26 +161,46 @@ export function PhoneField({
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const club = useClub();
+  const auth = useAuth();
   return (
     <div className="app">
       <aside className="rail">
         <NavLink to="/" className="brand">
-          <img className="brand-logo" src="/logo-mark.png" alt="Дойч дратхаар" />
+          <img className="brand-logo" src="/logo-mark.png" alt="Deutsch Drahthaar" />
           <div>
-            <strong>Дойч дратхаар</strong>
+            <strong>Deutsch Drahthaar</strong>
             <span>кинологический клуб</span>
           </div>
         </NavLink>
         <nav className="nav">
+          <NavLink to="/" end className={({ isActive }) => (isActive ? "active" : "")}>
+            Главная
+          </NavLink>
           <NavLink to="/dogs" className={({ isActive }) => (isActive ? "active" : "")}>Собаки</NavLink>
           <NavLink to="/owners" className={({ isActive }) => (isActive ? "active" : "")}>Владельцы</NavLink>
           <NavLink to="/kennels" className={({ isActive }) => (isActive ? "active" : "")}>Питомники</NavLink>
           <NavLink to="/events" className={({ isActive }) => (isActive ? "active" : "")}>Мероприятия</NavLink>
           <NavLink to="/selection" className={({ isActive }) => (isActive ? "active" : "")}>Селекция</NavLink>
+          {auth.user?.role === "selector" ? (
+            <NavLink to="/accounts" className={({ isActive }) => (isActive ? "active" : "")}>
+              Создать учётку
+            </NavLink>
+          ) : null}
         </nav>
         <div className="rail-note">
+          {auth.user ? (
+            <div style={{ marginBottom: 8 }}>
+              {auth.user.name}
+              <div>{ROLE_LABELS[auth.user.role]} · {auth.user.login}</div>
+            </div>
+          ) : null}
           Экраны работают на данных в браузере. База и API подключаются следующим шагом.
           <button className="linkish" onClick={() => club.reset()}>Вернуть пример</button>
+          {auth.user ? (
+            <button className="linkish" onClick={() => auth.logout()}>
+              Выйти
+            </button>
+          ) : null}
         </div>
       </aside>
       <main className="main">{children}</main>
