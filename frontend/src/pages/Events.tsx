@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { formatDate, fullName, useClub } from "../store";
 import type { ClubEvent } from "../types";
-import { PageTitle } from "../ui";
+import { ExportStub, PageTitle } from "../ui";
 
 export function SchedulePage() {
   const club = useClub();
@@ -12,7 +12,7 @@ export function SchedulePage() {
   const selected = events.find((event) => event.id === selectedId) ?? null;
 
   return (
-    <div>
+    <div className="page-fill">
       <PageTitle title="Расписание">
         <Link className="btn" to="/events/templates">Добавить</Link>
         <Link className="btn secondary" to="/events">Назад</Link>
@@ -152,8 +152,9 @@ export function ArchivePage() {
   const club = useClub();
   const rows = club.events.filter((event) => event.status === "Завершено");
   return (
-    <div>
+    <div className="page-fill">
       <PageTitle title="Архив мероприятий">
+        <ExportStub label="Экспорт архива" />
         <Link className="btn secondary" to="/events">Назад</Link>
       </PageTitle>
       <div className="panel table-wrap">
@@ -188,6 +189,7 @@ export function ResultCardPage() {
   return (
     <div>
       <PageTitle title="Карточка мероприятия">
+        <ExportStub label="Экспорт протокола" />
         <Link className="btn secondary" to={event.status === "Завершено" ? "/events/archive" : "/events/schedule"}>Назад</Link>
       </PageTitle>
       <div className="panel">

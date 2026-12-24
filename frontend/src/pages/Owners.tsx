@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { fullName, useClub } from "../store";
 import type { Owner } from "../types";
-import { PageTitle, PhoneField, formatPhoneDisplay, phoneDigits } from "../ui";
+import { ExportStub, PageTitle, PhoneField, formatPhoneDisplay, phoneDigits } from "../ui";
 
 const blank = (): Owner => ({ id: 0, lastName: "", firstName: "", phone: "" });
 
@@ -27,9 +27,10 @@ export function OwnerFilePage() {
   }), [club, applied]);
 
   return (
-    <div>
+    <div className="page-fill">
       <PageTitle title="Картотека владельцев">
         <Link className="btn" to="/owners/new">Регистрация</Link>
+        <ExportStub />
         <Link className="btn secondary" to="/owners">Назад</Link>
       </PageTitle>
       {message && message !== "Отменено" && <div className="error">{message}</div>}

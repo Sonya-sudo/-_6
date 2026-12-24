@@ -32,7 +32,7 @@ const MOCK_TRAITS: Record<number, { traits: TraitScore[]; risks: RiskFlag[] }> =
       { id: "obedience", label: "Послушание", value: 9, max: 10 },
       { id: "temper", label: "Темперамент", value: 8, max: 10 },
     ],
-    risks: [{ id: "hd", label: "HD A/B", severity: "low", note: "Снимки в норме (мок)." }],
+    risks: [{ id: "hd", label: "HD A/B", severity: "low", note: "Снимки в норме." }],
   },
   9001002: {
     traits: [
@@ -45,7 +45,7 @@ const MOCK_TRAITS: Record<number, { traits: TraitScore[]; risks: RiskFlag[] }> =
     ],
     risks: [
       { id: "focus", label: "Концентрация", severity: "medium", note: "Срыв на снаряде в испытании." },
-      { id: "ed", label: "ED 1", severity: "medium", note: "Контроль в линии (мок)." },
+      { id: "ed", label: "ED 1", severity: "medium", note: "Контроль в линии." },
     ],
   },
   9001003: {
@@ -200,14 +200,3 @@ export function traitTone(value: number | null, max = 10): "strong" | "mid" | "w
 export function riskTone(severity: RiskFlag["severity"]) {
   return severity;
 }
-
-export const TRAIT_CONSTRUCTOR_DEFAULTS = [
-  { id: "coat", label: "Жёсткая шерсть", mode: "dominant" as const, weight: 3 },
-  { id: "beard", label: "Борода / брови", mode: "dominant" as const, weight: 2 },
-  { id: "liver", label: "Пегий окрас", mode: "recessive" as const, weight: 2 },
-  { id: "nose", label: "Сильный нюх", mode: "polygenic" as const, weight: 4 },
-  { id: "point", label: "Врождённая стойка", mode: "polygenic" as const, weight: 4 },
-  { id: "water", label: "Любовь к воде", mode: "polygenic" as const, weight: 3 },
-  { id: "hd", label: "Свобода от HD", mode: "health" as const, weight: 5 },
-  { id: "temper", label: "Уравновешенность", mode: "polygenic" as const, weight: 4 },
-];

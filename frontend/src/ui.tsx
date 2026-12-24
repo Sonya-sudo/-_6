@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef } from "react";
-import { NavLink } from "react-router-dom";
+import { useLayoutEffect, useRef, useState } from "react";
+import { NavLink, useLocation } from "react-router-dom";
 import { ROLE_LABELS, useAuth } from "./auth";
+import { navFor } from "./access";
 import { useClub } from "./store";
 
 /** Keep at most 10 national digits; strip leading 7/8 country code if pasted. */
@@ -159,33 +160,148 @@ export function PhoneField({
   );
 }
 
+const HUB_PATHS = new Set(["/dogs", "/owners", "/kennels", "/events", "/selection"]);
+const CATALOG_PATHS = new Set([
+  "/dogs/file",
+  "/owners/file",
+  "/kennels/file",
+  "/events/schedule",
+  "/events/archive",
+  "/events/templates",
+  "/accounts",
+  "/selection/partners",
+]);
+
+export function pawKind(pathname: string) {
+  if (HUB_PATHS.has(pathname)) return "hub";
+  if (CATALOG_PATHS.has(pathname)) return "catalog";
+  return "single";
+}
+
+type HubPaw = { x: number; y: number; rot: number; flip: boolean; over: boolean };
+
+function pawAt(x: number, y: number, rot: number, index: number, over = false): HubPaw {
+  const flip = index % 2 === 1;
+  return { x, y, rot: rot + (flip ? 8 : -8), flip, over };
+}
+
+function headingRect(title: HTMLElement) {
+  const text = title.textContent ?? "";
+  const node = title.firstChild;
+  if (!node || node.nodeType !== Node.TEXT_NODE || !text.trim()) return title.getBoundingClientRect();
+  const range = document.createRange();
+  const end = text.startsWith("Реестр") && title.getBoundingClientRect().height > 70 ? "Реестр".length : text.length;
+  range.setStart(node, 0);
+  range.setEnd(node, end);
+  return range.getBoundingClientRect();
+}
+
+function buildHubTrail(hub: DOMRect, card: DOMRect, heading: DOMRect): HubPaw[] {
+  const ox = hub.left;
+  const oy = hub.top;
+  const pad = 22;
+  const clampX = (x: number) => Math.min(hub.width - pad, Math.max(pad, x));
+  const titleY = heading.top + heading.height * 0.55 - oy;
+  const textLeft = heading.left - ox;
+  const textRight = heading.right - ox;
+  const leftRail = clampX(card.left - ox - 26);
+  const rightRail = clampX(card.right - ox + 26);
+  const footY = Math.min(hub.height - 28, card.bottom - oy + 52);
+  const paws: HubPaw[] = [];
+
+  for (let i = 0; i < 4; i++) {
+    const t = i / 3;
+    const x = clampX(leftRail + (i % 2 === 0 ? -8 : 8));
+    const y = footY + (titleY - footY) * t;
+    paws.push(pawAt(x, y, 0, paws.length));
+  }
+  for (let i = 0; i < 6; i++) {
+    const t = i / 5;
+    const x = clampX(textLeft + 6 + (Math.max(textRight - textLeft, 80) - 12) * t);
+    const y = titleY + (i % 2 === 0 ? -5 : 5);
+    paws.push(pawAt(x, y, 90, paws.length, true));
+  }
+  for (let i = 1; i <= 4; i++) {
+    const t = i / 4;
+    const x = clampX(rightRail + (i % 2 === 0 ? 8 : -8));
+    const y = titleY + (footY - titleY) * t;
+    paws.push(pawAt(x, y, 180, paws.length));
+  }
+  return paws;
+}
+
+function HubPaws() {
+  const trailRef = useRef<HTMLDivElement>(null);
+  const [paws, setPaws] = useState<HubPaw[]>([]);
+
+  useLayoutEffect(() => {
+    const trail = trailRef.current;
+    const hub = trail?.closest(".hub");
+    const card = hub?.querySelector(".hub-card");
+    const title = hub?.querySelector("h1");
+    if (!trail || !hub || !card || !(title instanceof HTMLElement)) return;
+
+    const place = () => {
+      setPaws(buildHubTrail(
+        hub.getBoundingClientRect(),
+        card.getBoundingClientRect(),
+        headingRect(title),
+      ));
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(hub);
+    observer.observe(card);
+    observer.observe(title);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className="hub-trail" aria-hidden ref={trailRef}>
+      {paws.map((paw, index) => (
+        <img
+          key={index}
+          className={paw.over ? "paw-print is-over" : "paw-print"}
+          src="/paw.png"
+          alt=""
+          style={{
+            left: paw.x,
+            top: paw.y,
+            transform: `translate(-50%, -50%) rotate(${paw.rot}deg)${paw.flip ? " scaleX(-1)" : ""}`,
+            animationDelay: `${0.08 + index * 0.12}s`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
 export function Shell({ children }: { children: React.ReactNode }) {
   const club = useClub();
   const auth = useAuth();
+  const location = useLocation();
+  const kind = pawKind(location.pathname);
   return (
     <div className="app">
       <aside className="rail">
         <NavLink to="/" className="brand">
-          <img className="brand-logo" src="/logo-mark.png" alt="Deutsch Drahthaar" />
+          <img className="brand-logo" src="/drahthaar-figure.png" alt="" />
           <div>
             <strong>Deutsch Drahthaar</strong>
             <span>кинологический клуб</span>
           </div>
         </NavLink>
         <nav className="nav">
-          <NavLink to="/" end className={({ isActive }) => (isActive ? "active" : "")}>
-            Главная
-          </NavLink>
-          <NavLink to="/dogs" className={({ isActive }) => (isActive ? "active" : "")}>Собаки</NavLink>
-          <NavLink to="/owners" className={({ isActive }) => (isActive ? "active" : "")}>Владельцы</NavLink>
-          <NavLink to="/kennels" className={({ isActive }) => (isActive ? "active" : "")}>Питомники</NavLink>
-          <NavLink to="/events" className={({ isActive }) => (isActive ? "active" : "")}>Мероприятия</NavLink>
-          <NavLink to="/selection" className={({ isActive }) => (isActive ? "active" : "")}>Селекция</NavLink>
-          {auth.user?.role === "selector" ? (
-            <NavLink to="/accounts" className={({ isActive }) => (isActive ? "active" : "")}>
-              Создать учётку
+          {navFor(auth.user?.role ?? "owner").map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) => (isActive ? "active" : "")}
+            >
+              {item.label}
             </NavLink>
-          ) : null}
+          ))}
         </nav>
         <div className="rail-note">
           {auth.user ? (
@@ -194,7 +310,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <div>{ROLE_LABELS[auth.user.role]} · {auth.user.login}</div>
             </div>
           ) : null}
-          Экраны работают на данных в браузере. База и API подключаются следующим шагом.
           <button className="linkish" onClick={() => club.reset()}>Вернуть пример</button>
           {auth.user ? (
             <button className="linkish" onClick={() => auth.logout()}>
@@ -203,18 +318,20 @@ export function Shell({ children }: { children: React.ReactNode }) {
           ) : null}
         </div>
       </aside>
-      <main className="main">{children}</main>
+      <main className="main">
+        <div className={`main-body ${kind === "hub" ? "is-hub" : ""} ${CATALOG_PATHS.has(location.pathname) || location.pathname === "/selection/pedigree" ? "is-fill" : ""}`}>{children}</div>
+      </main>
     </div>
   );
 }
 
-export function Hub({ kicker, title, text, children }: { kicker: string; title: string; text: string; children: React.ReactNode }) {
+export function Hub({ kicker, title, children }: { kicker: string; title: string; text?: string; children: React.ReactNode }) {
   return (
     <section className="hub">
+      <HubPaws />
       <div className="hub-card">
         <div className="eyebrow">{kicker}</div>
         <h1>{title}</h1>
-        <p className="lede">{text}</p>
         <div className="menu">{children}</div>
       </div>
     </section>
@@ -222,10 +339,27 @@ export function Hub({ kicker, title, text, children }: { kicker: string; title: 
 }
 
 export function PageTitle({ title, children }: { title: string; children?: React.ReactNode }) {
+  const location = useLocation();
+  const showPaw = pawKind(location.pathname) !== "hub";
   return (
-    <div className="spread" style={{ marginBottom: 16 }}>
+    <div className="spread page-title" style={{ marginBottom: 16 }}>
       <h2>{title}</h2>
-      <div className="row actions">{children}</div>
+      <div className="row actions">
+        {showPaw ? <img className="paw-single" src="/paw.png" alt="" /> : null}
+        {children}
+      </div>
     </div>
+  );
+}
+
+export function ExportStub({ label = "Экспорт отчёта" }: { label?: string }) {
+  const [note, setNote] = useState(false);
+  return (
+    <span className="export-stub">
+      <button type="button" className="btn ghost" onClick={() => setNote(true)}>
+        {label}
+      </button>
+      {note ? <span className="muted tiny">Выгрузка файла появится вместе с бэкендом.</span> : null}
+    </span>
   );
 }

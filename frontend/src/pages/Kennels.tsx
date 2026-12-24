@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { formatDate, useClub } from "../store";
 import type { Kennel } from "../types";
-import { PageTitle, PhoneField, formatPhoneDisplay } from "../ui";
+import { ExportStub, PageTitle, PhoneField, formatPhoneDisplay } from "../ui";
 
 const blank = (): Kennel => ({ id: 0, name: "", country: "Kazakhstan" });
 
@@ -14,15 +14,17 @@ export function KennelFilePage() {
   const rows = club.kennels.filter((kennel) => kennel.name.toLowerCase().includes(query.toLowerCase()) || (kennel.city ?? "").toLowerCase().includes(query.toLowerCase()));
 
   return (
-    <div>
+    <div className="page-fill">
       <PageTitle title="Картотека питомников">
         <Link className="btn" to="/kennels/new">Регистрация</Link>
+        <ExportStub />
         <Link className="btn secondary" to="/kennels">Назад</Link>
       </PageTitle>
       {message && <div className="error">{message}</div>}
-      <div className="panel">
+      <div className="panel page-list">
         <label>Поиск по названию или городу</label>
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Например: SUDOSTSTERN или Алматы" />
+        <div className="table-wrap">
         <table>
           <thead><tr><th>Название</th><th>Город</th><th>Телефон</th><th>Собаки</th><th></th></tr></thead>
           <tbody>
@@ -43,6 +45,7 @@ export function KennelFilePage() {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   buildPedigree,
@@ -9,12 +9,13 @@ import {
   nodeAccent,
   type PedigreeNode,
 } from "../selection/lib";
-import { dogProfile, traitTone, TRAIT_CONSTRUCTOR_DEFAULTS, type TraitScore } from "../selection/traits";
+import { dogProfile, traitTone, type TraitScore } from "../selection/traits";
 import { formatDate, useClub } from "../store";
+import { useAuth } from "../auth";
 import type { Dog } from "../types";
-import { Hub, PageTitle } from "../ui";
+import { ExportStub, Hub, PageTitle } from "../ui";
 
-const KINSHIP_DEPTHS = [1, 2, 3, 4, 5] as const;
+const KINSHIP_DEPTHS = [1, 2, 3, 4, 5, 6] as const;
 
 function dogLabel(dog: Dog) {
   return `${dog.name} · ${dog.chip}${dog.gender === "Male" ? " ♂" : " ♀"}`;
@@ -87,42 +88,62 @@ type PedSlot = {
   role: string;
   node?: PedigreeNode;
   empty?: boolean;
+  path: Array<"sire" | "dam">;
 };
 
 function generationLabel(gen: number) {
   if (gen === 0) return "0 · собака";
   if (gen === 1) return "1 · родители";
   if (gen === 2) return "2 · деды / бабки";
+  if (gen === 3) return "3 · прадеды / прабабки";
   return `${gen} · предки`;
 }
 
-/** Flatten pedigree into fixed generation rows (no pan/drag). */
+function kinshipRole(path: Array<"sire" | "dam">) {
+  if (!path.length) return "Собака";
+  const last = path[path.length - 1];
+  const gen = path.length;
+  const side = path[0] === "sire" ? "линия отца" : "линия матери";
+  if (gen === 1) return last === "sire" ? "Отец" : "Мать";
+  const noun =
+    gen === 2 ? (last === "sire" ? "Дед" : "Бабка") :
+    gen === 3 ? (last === "sire" ? "Прадед" : "Прабабка") :
+    gen === 4 ? (last === "sire" ? "Прапрадед" : "Прапрабабка") :
+    last === "sire" ? `Предок ${gen} кол., кобель` : `Предок ${gen} кол., сука`;
+  return `${noun} · ${side}`;
+}
+
+/** Flatten pedigree into fixed generation rows. */
 function pedigreeRows(root: PedigreeNode, maxDepth: number): PedSlot[][] {
-  const rows: PedSlot[][] = [[{ key: root.key, role: "Собака", node: root }]];
+  const rows: PedSlot[][] = [[{ key: root.key, role: "Собака", node: root, path: [] }]];
 
   let previous: PedSlot[] = rows[0];
   for (let gen = 1; gen <= maxDepth; gen++) {
     const next: PedSlot[] = [];
     for (const slot of previous) {
       const child = slot.node;
+      const fatherPath: Array<"sire" | "dam"> = [...slot.path, "sire"];
+      const motherPath: Array<"sire" | "dam"> = [...slot.path, "dam"];
       if (!child) {
         next.push(
-          { key: `${slot.key}-f-empty`, role: "Отец", empty: true },
-          { key: `${slot.key}-m-empty`, role: "Мать", empty: true },
+          { key: `${slot.key}-f-empty`, role: kinshipRole(fatherPath), empty: true, path: fatherPath },
+          { key: `${slot.key}-m-empty`, role: kinshipRole(motherPath), empty: true, path: motherPath },
         );
         continue;
       }
       next.push({
         key: child.father?.key ?? `${child.key}-f`,
-        role: "Отец",
+        role: kinshipRole(fatherPath),
         node: child.father,
         empty: !child.father,
+        path: fatherPath,
       });
       next.push({
         key: child.mother?.key ?? `${child.key}-m`,
-        role: "Мать",
+        role: kinshipRole(motherPath),
         node: child.mother,
         empty: !child.mother,
+        path: motherPath,
       });
     }
     rows.push(next);
@@ -141,63 +162,265 @@ function PedigreeCard({ slot }: { slot: PedSlot }) {
     );
   }
   const node = slot.node;
-  const accent = nodeAccent(node.profile);
+  const accent = nodeAccent(node);
   return (
     <div
       className={`ped-card accent-${accent}`}
-      title={node.profile?.risks.map((risk) => risk.label).join(", ") || undefined}
+      title={[node.admission, ...(node.diseases ?? [])].filter(Boolean).join(", ") || undefined}
     >
       <div className="ped-role">{slot.role}</div>
       <strong>{node.name}</strong>
       <span>
         {node.dog ? (node.dog.gender === "Male" ? "кобель" : "сука") : "нет в реестре"}
-        {node.profile?.overall != null ? ` · ${node.profile.overall}/10` : ""}
+        {node.admission ? ` · ${node.admission}` : ""}
       </span>
-      {node.profile?.risks.length ? (
-        <em className="ped-risk">{node.profile.risks.map((risk) => risk.label).join(", ")}</em>
+      {node.diseases?.length ? (
+        <em className="ped-risk">{node.diseases.join(", ")}</em>
       ) : null}
     </div>
   );
 }
 
-function PedigreeCanvas({ root, maxDepth = 3 }: { root: PedigreeNode; maxDepth?: number }) {
+const CARD_W = 176;
+const CARD_H = 132;
+const PAIR_GAP = 12;
+const GROUP_GAP = 44;
+const GAP_Y = 78;
+const LABEL_W = 118;
+const PAD = 18;
+
+function rowWidth(count: number) {
+  if (count <= 1) return CARD_W;
+  const pairs = Math.ceil(count / 2);
+  return pairs * (CARD_W * 2 + PAIR_GAP) + Math.max(0, pairs - 1) * GROUP_GAP;
+}
+
+function cardLeft(index: number, rowLeft: number) {
+  const pair = Math.floor(index / 2);
+  const within = index % 2;
+  return rowLeft + pair * (CARD_W * 2 + PAIR_GAP + GROUP_GAP) + within * (CARD_W + PAIR_GAP);
+}
+
+function kinGenitive(name?: string) {
+  const value = (name ?? "").trim();
+  if (!value) return "предка";
+  if (/[\s-]/.test(value)) return value;
+  const lower = value.toLocaleLowerCase("ru");
+  if (lower.endsWith("а")) return `${value.slice(0, -1)}${"гкхжчшщ".includes(lower.slice(-2, -1)) ? "и" : "ы"}`;
+  if (lower.endsWith("я")) return `${value.slice(0, -1)}и`;
+  if (lower.endsWith("ь") || lower.endsWith("й")) return `${value.slice(0, -1)}я`;
+  if (/[бвгджзклмнпрстфхцчшщ]$/i.test(value)) return `${value}а`;
+  return value;
+}
+
+function pedigreeLayout(rows: PedSlot[][]) {
+  const deepest = rows[rows.length - 1] ?? [];
+  const contentW = rowWidth(deepest.length);
+  const worldW = LABEL_W + contentW + PAD;
+  const worldH = PAD + rows.length * (CARD_H + GAP_Y);
+  const centers: number[][] = rows.map(() => []);
+  centers[rows.length - 1] = deepest.map((_, index) => cardLeft(index, LABEL_W) + CARD_W / 2);
+  for (let gen = rows.length - 2; gen >= 0; gen--) {
+    centers[gen] = rows[gen].map((_, index) => {
+      const left = centers[gen + 1][index * 2];
+      const right = centers[gen + 1][index * 2 + 1];
+      return right == null ? left : (left + right) / 2;
+    });
+  }
+  const placed = rows.flatMap((row, gen) =>
+    row.map((slot, index) => {
+      const cx = centers[gen][index];
+      const y = PAD + 20 + gen * (CARD_H + GAP_Y);
+      return { slot, gen, index, x: cx - CARD_W / 2, y, cx };
+    }),
+  );
+  return { placed, worldW, worldH };
+}
+
+function PedigreeCanvas({ root, maxDepth = 6 }: { root: PedigreeNode; maxDepth?: number }) {
   const rows = useMemo(() => pedigreeRows(root, maxDepth), [root, maxDepth]);
+  const layout = useMemo(() => pedigreeLayout(rows), [rows]);
+  const viewRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; y: number; tx: number; ty: number } | null>(null);
+  const [scale, setScale] = useState(1);
+  const [tx, setTx] = useState(0);
+  const [ty, setTy] = useState(0);
+  const view = useRef({ scale: 1, tx: 0, ty: 0 });
+  view.current = { scale, tx, ty };
+
+  const fit = useCallback(() => {
+    const el = viewRef.current;
+    if (!el) return;
+    const root = layout.placed[0];
+    const nodes = layout.placed.filter((item) => item.slot.node);
+    const minX = Math.min(...nodes.map((item) => item.x));
+    const maxX = Math.max(...nodes.map((item) => item.x + CARD_W));
+    const minY = Math.min(...nodes.map((item) => item.y));
+    const maxY = Math.max(...nodes.map((item) => item.y + CARD_H));
+    const treeW = Math.max(1, maxX - minX);
+    const treeH = Math.max(1, maxY - minY);
+    const fitScale = Math.min(el.clientWidth / (treeW + 56), el.clientHeight / (treeH + 48), 1);
+    if (fitScale >= 0.55) {
+      setScale(fitScale);
+      setTx((el.clientWidth - treeW * fitScale) / 2 - minX * fitScale);
+      setTy(12 - minY * fitScale);
+      return;
+    }
+    const safe = 0.9;
+    setScale(safe);
+    setTx(el.clientWidth / 2 - (root?.cx ?? layout.worldW / 2) * safe);
+    setTy(24 - (root?.y ?? 0) * safe);
+  }, [layout, rows]);
+
+  useLayoutEffect(() => {
+    fit();
+  }, [fit, root.key, maxDepth]);
+
+  useEffect(() => {
+    const el = viewRef.current;
+    if (!el) return;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const rect = el.getBoundingClientRect();
+      const px = event.clientX - rect.left;
+      const py = event.clientY - rect.top;
+      const current = view.current;
+      const next = Math.min(2.4, Math.max(0.12, current.scale * (event.deltaY < 0 ? 1.12 : 0.89)));
+      const wx = (px - current.tx) / current.scale;
+      const wy = (py - current.ty) / current.scale;
+      setScale(next);
+      setTx(px - wx * next);
+      setTy(py - wy * next);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    const blockSelect = (event: Event) => {
+      event.preventDefault();
+      window.getSelection()?.removeAllRanges();
+    };
+    el.addEventListener("selectstart", blockSelect);
+    el.addEventListener("dragstart", blockSelect);
+    const onResize = () => fit();
+    window.addEventListener("resize", onResize);
+    const observer = new ResizeObserver(onResize);
+    observer.observe(el);
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("selectstart", blockSelect);
+      el.removeEventListener("dragstart", blockSelect);
+      window.removeEventListener("resize", onResize);
+      observer.disconnect();
+    };
+  }, [fit]);
+
+  const branches = layout.placed.flatMap((parent) => {
+    if (!parent.slot.node) return [];
+    const children = layout.placed.filter((item) => item.gen === parent.gen + 1 && Math.floor(item.index / 2) === parent.index && item.slot.node);
+    if (!children.length) return [];
+    const y1 = parent.y + CARD_H;
+    const y2 = children[0].y;
+    const barY = y1 + 16;
+    const left = children[0];
+    const right = children[1];
+    const barLeft = Math.min(parent.cx, left.cx, right ? right.cx : left.cx);
+    const barRight = Math.max(parent.cx, left.cx, right ? right.cx : left.cx);
+    const paths = [
+      `M ${parent.cx} ${y1} L ${parent.cx} ${barY}`,
+      `M ${barLeft} ${barY} L ${barRight} ${barY}`,
+      ...children.map((child) => `M ${child.cx} ${barY} L ${child.cx} ${y2}`),
+    ];
+    const descendant = parent.slot.node?.name;
+    const labels = children.map((child) => ({
+      key: `${parent.slot.key}-${child.index}`,
+      text: `${child.index % 2 === 0 ? "отец" : "мать"} ${kinGenitive(descendant)}`,
+      x: child.cx,
+      y: y2 - 22,
+    }));
+    return [{ key: `${parent.gen}-${parent.index}`, paths, labels }];
+  });
+  const connectors = branches.flatMap((branch) => branch.paths);
+  const branchLabels = branches.flatMap((branch) => branch.labels);
 
   return (
     <div className="ped-shell">
-      <p className="muted tiny" style={{ margin: 0 }}>
-        Ряды по коленам сверху вниз. У каждой карточки подписаны роль (отец / мать) и связь с рядом выше.
-      </p>
-      <div className="ped-board">
-        {rows.map((row, gen) => (
-          <div className="ped-gen" key={`gen-${gen}`}>
-            <div className="ped-gen-label">{generationLabel(gen)}</div>
-            {gen > 0 ? (
-              <div className="ped-connectors" aria-hidden>
-                {Array.from({ length: row.length / 2 }, (_, index) => (
-                  <div className="ped-fork" key={`fork-${gen}-${index}`}>
-                    <span className="ped-stem" />
-                    <span className="ped-bar" />
-                    <span className="ped-legs">
-                      <i />
-                      <i />
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-            <div className={`ped-row cols-${row.length}`}>
-              {row.map((slot) => (
-                <PedigreeCard key={slot.key} slot={slot} />
-              ))}
+      <div
+        ref={viewRef}
+        className="ped-viewport"
+        onPointerDown={(event) => {
+          if (event.button !== 0) return;
+          event.preventDefault();
+          window.getSelection()?.removeAllRanges();
+          (event.currentTarget as HTMLDivElement).setPointerCapture(event.pointerId);
+          drag.current = { x: event.clientX, y: event.clientY, tx, ty };
+        }}
+        onPointerMove={(event) => {
+          if (!drag.current) return;
+          event.preventDefault();
+          window.getSelection()?.removeAllRanges();
+          setTx(drag.current.tx + event.clientX - drag.current.x);
+          setTy(drag.current.ty + event.clientY - drag.current.y);
+        }}
+        onMouseDown={(event) => {
+          if (event.button !== 0) return;
+          event.preventDefault();
+          window.getSelection()?.removeAllRanges();
+        }}
+        onSelect={(event) => {
+          event.preventDefault();
+          window.getSelection()?.removeAllRanges();
+        }}
+        onPointerUp={() => { drag.current = null; }}
+        onPointerCancel={() => { drag.current = null; }}
+      >
+        <div
+          className="ped-world"
+          style={{
+            width: layout.worldW,
+            height: layout.worldH,
+            transform: `translate(${tx}px, ${ty}px) scale(${scale})`,
+          }}
+        >
+          <svg className="ped-links" width={layout.worldW} height={layout.worldH} aria-hidden>
+            {connectors.map((d, index) => (
+              <path key={index} d={d} />
+            ))}
+          </svg>
+          {branchLabels.map((label) => (
+            <div
+              key={label.key}
+              className="ped-link-label"
+              style={{ left: label.x, top: label.y }}
+            >
+              {label.text}
             </div>
-          </div>
-        ))}
+          ))}
+          {rows.map((_, gen) => {
+            const first = layout.placed.find((item) => item.gen === gen);
+            return (
+              <div
+                key={`label-${gen}`}
+                className="ped-gen-label ped-gen-abs"
+                style={{ top: (first?.y ?? 0) + 8, left: Math.max(8, (first?.x ?? LABEL_W) - LABEL_W), width: LABEL_W - 12 }}
+              >
+                {generationLabel(gen)}
+              </div>
+            );
+          })}
+          {layout.placed.filter((item) => item.slot.node).map((item) => (
+            <div
+              key={`${item.slot.key}-${item.slot.role}`}
+              className="ped-slot"
+              style={{ left: item.x, top: item.y, width: CARD_W, height: CARD_H }}
+            >
+              <PedigreeCard slot={item.slot} />
+            </div>
+          ))}
+        </div>
       </div>
       <div className="ped-legend muted tiny">
-        <span className="swatch strong" /> сильные оценки
-        <span className="swatch risk" /> риск / флаги
-        <span className="swatch neutral" /> нейтрально / нет данных
+        <span className="swatch strong" /> допущена к разведению
+        <span className="swatch disease" /> заболевания
+        <span className="swatch risk" /> не допущена
+        <span className="swatch neutral" /> нет данных / требуется испытание
       </div>
     </div>
   );
@@ -208,12 +431,10 @@ export function SelectionHub() {
     <Hub
       kicker="Селекция"
       title="Племенной подбор"
-      text="Сравнение пар, родословная, кандидаты и черновик конструктора признаков. Данные локальные, без входа."
     >
       <Link to="/selection/pair">Пара и сравнение</Link>
       <Link to="/selection/pedigree">Родословная</Link>
       <Link to="/selection/partners">Совместимые партнёры</Link>
-      <Link to="/selection/traits">Конструктор признаков</Link>
     </Hub>
   );
 }
@@ -247,15 +468,13 @@ export function SelectionPairPage() {
   return (
     <section>
       <PageTitle title="Пара и сравнение">
+        <ExportStub />
         <Link className="btn ghost" to="/selection">
           Назад
         </Link>
       </PageTitle>
 
       <div className="panel">
-        <p className="muted" style={{ marginTop: 0 }}>
-          Выберите кобеля и суку из реестра. Коэффициент инбридинга и общие предки считаются по связям отец/мать в карточках (мок на клиенте).
-        </p>
         <div className="grid-2">
           <DogSelect label="Кобель" dogs={club.dogs} value={maleChip} onChange={setMaleChip} gender="Male" exclude={femaleChip} />
           <DogSelect label="Сука" dogs={club.dogs} value={femaleChip} onChange={setFemaleChip} gender="Female" exclude={maleChip} />
@@ -270,21 +489,14 @@ export function SelectionPairPage() {
             ))}
           </select>
         </label>
-        <p className="muted tiny" style={{ marginBottom: 0 }}>
-          Общие предки и инбридинг учитывают только пути не глубже выбранного колена.
-        </p>
       </div>
 
       {analysis && male && female ? (
         <>
           <div className="section grid-2">
             <div className="panel metric">
-              <div className="eyebrow">Инбридинг (мок)</div>
+              <div className="eyebrow">Инбридинг</div>
               <div className="metric-value">{formatCoi(analysis.coi)}</div>
-              <p className="muted">
-                Упрощённый расчёт по общим предкам до {depth} {depth === 1 ? "колена" : "колен"}. Для решений по
-                разведению позже подключится сервер.
-              </p>
             </div>
             <div className="panel">
               <h3>Общие предки · до {depth} кол.</h3>
@@ -339,7 +551,7 @@ export function SelectionPairPage() {
                   ))}
                 </ul>
               ) : (
-                <p className="muted">Явных рисков в моке нет.</p>
+                <p className="muted">Явных рисков нет.</p>
               )}
             </div>
             <div className="panel">
@@ -354,7 +566,7 @@ export function SelectionPairPage() {
                   ))}
                 </ul>
               ) : (
-                <p className="muted">Явных рисков в моке нет.</p>
+                <p className="muted">Явных рисков нет.</p>
               )}
             </div>
           </div>
@@ -368,30 +580,39 @@ export function SelectionPairPage() {
 
 export function SelectionPedigreePage() {
   const club = useClub();
-  const [chip, setChip] = useState<number | "">(9001001);
-  const [depth, setDepth] = useState(3);
-  const dog = club.dogs.find((item) => item.chip === chip);
+  const auth = useAuth();
+  const [params] = useSearchParams();
+  const requested = Number(params.get("chip") || 9001001);
+  const [chip, setChip] = useState<number | "">(requested || 9001001);
+  const [depth, setDepth] = useState(6);
+  const pool = auth.user?.role === "owner" ? club.dogs.filter((item) => item.ownerId === auth.user?.ownerId) : club.dogs;
+  const dog = pool.find((item) => item.chip === chip) ?? pool[0];
   const tree = useMemo(
-    () => (dog ? buildPedigree(dog, club.dogs, club.entries, club.templates, depth) : null),
-    [dog, depth, club.dogs, club.entries, club.templates],
+    () => (dog ? buildPedigree(dog, club.dogs, club.entries, club.templates, depth, club.events) : null),
+    [dog, depth, club.dogs, club.entries, club.templates, club.events],
   );
 
+  useEffect(() => {
+    if (requested) setChip(requested);
+  }, [requested]);
+
   return (
-    <section>
+    <section className="page-fill">
       <PageTitle title="Родословная">
-        <Link className="btn ghost" to="/selection">
+        <ExportStub />
+        <Link className="btn ghost" to={auth.user?.role === "selector" ? "/selection" : dog ? `/dogs/${dog.chip}` : "/dogs"}>
           Назад
         </Link>
       </PageTitle>
       <div className="panel" style={{ marginBottom: 14 }}>
         <div className="grid-2">
-          <DogSelect label="Собака" dogs={club.dogs} value={chip} onChange={setChip} />
+          <DogSelect label="Собака" dogs={pool} value={dog?.chip ?? ""} onChange={setChip} />
           <label>
             Глубина дерева (колено)
             <select value={depth} onChange={(event) => setDepth(Number(event.target.value))}>
-              {[1, 2, 3].map((value) => (
+              {[1, 2, 3, 4, 5, 6].map((value) => (
                 <option key={value} value={value}>
-                  {value} {value === 1 ? "колено" : "колена"}
+                  {value} {value === 1 ? "колено" : value < 5 ? "колена" : "колен"}
                 </option>
               ))}
             </select>
@@ -419,17 +640,15 @@ export function SelectionPartnersPage() {
   );
 
   return (
-    <section>
+    <section className="page-fill">
       <PageTitle title="Совместимые партнёры">
+        <ExportStub />
         <Link className="btn ghost" to="/selection">
           Назад
         </Link>
       </PageTitle>
       <div className="panel" style={{ marginBottom: 14 }}>
         <DogSelect label="Исходная собака" dogs={club.dogs} value={chip} onChange={setChip} />
-        <p className="muted" style={{ marginBottom: 0 }}>
-          Список противоположного пола: низкое родство, рабочие оценки и штрафы за риск-флаги (мок-ранжирование).
-        </p>
       </div>
       {!dog ? (
         <p className="muted">Выберите собаку.</p>
@@ -484,102 +703,3 @@ export function SelectionPartnersPage() {
   );
 }
 
-export function SelectionTraitsPage() {
-  const [traits, setTraits] = useState(() =>
-    TRAIT_CONSTRUCTOR_DEFAULTS.map((item) => ({ ...item, enabled: true, target: "prefer" as "prefer" | "avoid" | "ignore" })),
-  );
-
-  const enabled = traits.filter((item) => item.enabled && item.target !== "ignore");
-
-  return (
-    <section>
-      <PageTitle title="Конструктор признаков">
-        <Link className="btn ghost" to="/selection">
-          Назад
-        </Link>
-      </PageTitle>
-      <div className="panel">
-        <p className="muted" style={{ marginTop: 0 }}>
-          Черновик визуального редактора целей подбора. Не генетический движок — только идея интерфейса для правил наследования и приоритетов.
-        </p>
-        <div className="trait-constructor">
-          {traits.map((trait) => (
-            <div className="item" key={trait.id}>
-              <div className="spread">
-                <label className="check" style={{ margin: 0 }}>
-                  <input
-                    type="checkbox"
-                    checked={trait.enabled}
-                    onChange={(event) =>
-                      setTraits((list) => list.map((row) => (row.id === trait.id ? { ...row, enabled: event.target.checked } : row)))
-                    }
-                  />
-                  {trait.label}
-                </label>
-                <span className="tag dark">{trait.mode}</span>
-              </div>
-              <div className="grid-2" style={{ marginTop: 8 }}>
-                <label>
-                  Цель
-                  <select
-                    value={trait.target}
-                    disabled={!trait.enabled}
-                    onChange={(event) =>
-                      setTraits((list) =>
-                        list.map((row) =>
-                          row.id === trait.id ? { ...row, target: event.target.value as "prefer" | "avoid" | "ignore" } : row,
-                        ),
-                      )
-                    }
-                  >
-                    <option value="prefer">Предпочитать</option>
-                    <option value="avoid">Избегать</option>
-                    <option value="ignore">Не учитывать</option>
-                  </select>
-                </label>
-                <label>
-                  Вес (1–5)
-                  <input
-                    type="number"
-                    min={1}
-                    max={5}
-                    disabled={!trait.enabled}
-                    value={trait.weight}
-                    onChange={(event) =>
-                      setTraits((list) =>
-                        list.map((row) => (row.id === trait.id ? { ...row, weight: Number(event.target.value) || 1 } : row)),
-                      )
-                    }
-                  />
-                </label>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="panel section">
-        <h3>Сводка целей</h3>
-        {enabled.length === 0 ? (
-          <p className="muted">Включите хотя бы один признак.</p>
-        ) : (
-          <ul className="note-list">
-            {enabled.map((trait) => (
-              <li key={trait.id}>
-                <strong>{trait.label}</strong> — {trait.target === "prefer" ? "усилить" : "снизить"}, вес {trait.weight}, модель{" "}
-                {trait.mode}
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="row actions" style={{ marginTop: 12 }}>
-          <button type="button" className="btn secondary" disabled title="Экспорт появится позже">
-            Экспорт PDF (скоро)
-          </button>
-          <button type="button" className="btn lime" disabled title="Сохранение на сервер позже">
-            Сохранить профиль (скоро)
-          </button>
-        </div>
-      </div>
-    </section>
-  );
-}

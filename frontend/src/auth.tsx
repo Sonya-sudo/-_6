@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
+import { canOpen } from "./access";
 
 const USERS_KEY = "club6-auth-users-v2";
 const SESSION_KEY = "club6-auth-session-v2";
@@ -21,6 +22,7 @@ export interface AuthUser {
   name: string;
   password: string;
   role: Role;
+  ownerId?: number;
 }
 
 export interface SessionUser {
@@ -28,6 +30,7 @@ export interface SessionUser {
   login: string;
   name: string;
   role: Role;
+  ownerId?: number;
 }
 
 interface AuthApi {
@@ -41,14 +44,14 @@ interface AuthApi {
 const DEMO_USERS: AuthUser[] = [
   { id: "demo-selector", login: "selektor", name: "Селекционер", password: "selektor", role: "selector" },
   { id: "demo-breeder", login: "zavodchik", name: "Заводчик", password: "zavodchik", role: "breeder" },
-  { id: "demo-owner", login: "vladelec", name: "Владелец", password: "vladelec", role: "owner" },
+  { id: "demo-owner", login: "vladelec", name: "Владелец", password: "vladelec", role: "owner", ownerId: 1 },
   { id: "demo-expert", login: "expert", name: "Эксперт", password: "expert", role: "expert" },
 ];
 
 const AuthContext = createContext<AuthApi | null>(null);
 
 function toSession(user: AuthUser): SessionUser {
-  return { id: user.id, login: user.login, name: user.name, role: user.role };
+  return { id: user.id, login: user.login, name: user.name, role: user.role, ownerId: user.ownerId };
 }
 
 function isAuthUser(item: unknown): item is AuthUser {
@@ -66,7 +69,9 @@ function seedUsers(): AuthUser[] {
     if (stored.length === 0) return DEMO_USERS.map((item) => ({ ...item }));
     const merged = [...stored];
     for (const demo of DEMO_USERS) {
-      if (!merged.some((item) => item.login === demo.login)) merged.push({ ...demo });
+      const index = merged.findIndex((item) => item.login === demo.login);
+      if (index < 0) merged.push({ ...demo });
+      else merged[index] = { ...merged[index], role: demo.role, ownerId: demo.ownerId ?? merged[index].ownerId };
     }
     return merged;
   } catch {
@@ -80,7 +85,8 @@ function loadSession(): SessionUser | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as SessionUser;
     if (!parsed?.login || !parsed.role || !ROLES.includes(parsed.role)) return null;
-    return parsed;
+    const demo = DEMO_USERS.find((item) => item.login === parsed.login);
+    return { ...parsed, ownerId: parsed.ownerId ?? demo?.ownerId };
   } catch {
     return null;
   }
@@ -158,6 +164,14 @@ export function RequireSelector({ children }: { children: ReactNode }) {
   const auth = useAuth();
   if (!auth.user) return <Navigate to="/login" replace />;
   if (auth.user.role !== "selector") return <Navigate to="/" replace />;
+  return <>{children}</>;
+}
+
+export function RequireAccess({ children }: { children: ReactNode }) {
+  const auth = useAuth();
+  const location = useLocation();
+  if (!auth.user) return <Navigate to="/login" replace />;
+  if (!canOpen(auth.user.role, location.pathname)) return <Navigate to="/" replace />;
   return <>{children}</>;
 }
 

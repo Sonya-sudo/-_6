@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { formatDate, trialTotal, useClub } from "../store";
-import type { AnswerLine, Entry, ScoreLine, Template } from "../types";
-import { PageTitle } from "../ui";
+import type { AnswerLine, Entry, FailKind, ScoreLine, Template } from "../types";
+import { ExportStub, PageTitle } from "../ui";
 
 export function ScoringPage() {
   const club = useClub();
@@ -54,6 +54,7 @@ function ScoringForm({
   const [answers, setAnswers] = useState<AnswerLine[]>(entry.answers);
   const [failed, setFailed] = useState(Boolean(entry.trialFailed));
   const [reason, setReason] = useState(entry.trialFailed ?? "");
+  const [failKind, setFailKind] = useState<FailKind>(entry.failKind ?? "violation");
   const [textMode, setTextMode] = useState<Record<number, boolean>>(
     Object.fromEntries(template.criteria.map((criterion) => [
       criterion.id,
@@ -96,6 +97,7 @@ function ScoringForm({
         return `Выберите вариант для критерия «${criterion.name}» или ответьте текстом`;
       }
     }
+    if (failed && !failKind) return "Укажите вид причины.";
     if (failed && !reason.trim()) return "Укажите причину, почему испытание не пройдено.";
     return null;
   };
@@ -110,7 +112,7 @@ function ScoringForm({
       if (isRadio && textMode[criterion.id]) return false;
       return true;
     });
-    club.saveEntryResult(entry.id, scores, cleaned, failed, reason);
+    club.saveEntryResult(entry.id, scores, cleaned, failed, reason, failed ? failKind : null);
     setError(null);
     return true;
   };
@@ -123,6 +125,7 @@ function ScoringForm({
   return (
     <div>
       <PageTitle title="Результаты мероприятия">
+        <ExportStub label="Экспорт протокола" />
         <Link className="btn ghost" to={`/events/${eventId}/card`}>Сводка</Link>
         <Link className="btn secondary" to="/events/schedule">Назад</Link>
       </PageTitle>
@@ -163,6 +166,12 @@ function ScoringForm({
             </div>
             {failed ? (
               <div>
+                <label>Вид причины</label>
+                <select value={failKind} onChange={(item) => setFailKind(item.target.value as FailKind)}>
+                  <option value="disease">Заболевание</option>
+                  <option value="violation">Серьёзное нарушение</option>
+                  <option value="other">Иная причина</option>
+                </select>
                 <label>Причина</label>
                 <textarea value={reason} onChange={(item) => setReason(item.target.value)} />
               </div>

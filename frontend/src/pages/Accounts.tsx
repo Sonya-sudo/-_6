@@ -25,13 +25,10 @@ export function AccountsPage() {
   };
 
   return (
-    <section>
+    <section className="page-fill">
       <PageTitle title="Создать учётку" />
       <div className="grid-2">
         <div className="panel">
-          <p className="muted" style={{ marginTop: 0 }}>
-            Только селекционер выдаёт доступ. Укажите логин, пароль и роль.
-          </p>
           <form className="auth-form" onSubmit={onSubmit}>
             {error ? <div className="error">{error}</div> : null}
             {ok ? <div className="tag">{ok}</div> : null}

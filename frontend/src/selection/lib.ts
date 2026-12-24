@@ -1,4 +1,5 @@
-import type { Dog } from "../types";
+import { admissionOf, diseasesOf } from "../admission";
+import type { AdmissionStatus, ClubEvent, Dog } from "../types";
 import { dogProfile, type DogProfile, type RiskFlag } from "./traits";
 import type { Entry, Template } from "../types";
 
@@ -24,6 +25,9 @@ export interface PedigreeNode {
   father?: PedigreeNode;
   mother?: PedigreeNode;
   profile?: DogProfile;
+  admission?: AdmissionStatus;
+  admitted?: boolean;
+  diseases?: string[];
 }
 
 /** Collect ancestor names → generation depths (1 = parent). */
@@ -101,6 +105,7 @@ export function buildPedigree(
   entries: Entry[],
   templates: Template[],
   maxDepth = 3,
+  events: ClubEvent[] = [],
 ): PedigreeNode {
   const build = (
     current: Dog | undefined,
@@ -110,6 +115,15 @@ export function buildPedigree(
     path: Set<number>,
   ): PedigreeNode => {
     const profile = current ? dogProfile(current, entries, templates) : undefined;
+    const admission = current ? admissionOf(current, entries, events, templates) : undefined;
+    const diseases = current
+      ? diseasesOf(
+          current,
+          profile?.risks
+            .filter((risk) => (risk.severity === "medium" || risk.severity === "high") && /hd|ocd|ed|заболев/i.test(`${risk.id} ${risk.label}`))
+            .map((risk) => risk.label) ?? [],
+        )
+      : [];
     const node: PedigreeNode = {
       key: `${side}-${generation}-${current?.chip ?? name}`,
       name: current?.name ?? name,
@@ -117,6 +131,9 @@ export function buildPedigree(
       generation,
       side,
       profile,
+      admission: admission?.status,
+      admitted: admission?.admitted,
+      diseases,
     };
     if (!current || generation >= maxDepth || path.has(current.chip)) return node;
     const next = new Set(path);
@@ -174,10 +191,13 @@ export function compatiblePartners(
     .sort((a, b) => b.score - a.score || a.kinship - b.kinship);
 }
 
-export function nodeAccent(profile?: DogProfile): "strong" | "risk" | "neutral" {
+export function nodeAccent(node: PedigreeNode): "strong" | "risk" | "disease" | "neutral" {
+  if (node.diseases?.length) return "disease";
+  if (node.admitted) return "strong";
+  if (node.admission === "Не допущена") return "risk";
+  const profile = node.profile;
   if (!profile) return "neutral";
   const highRisk = profile.risks.some((risk: RiskFlag) => risk.severity === "high" || risk.severity === "medium");
   if (highRisk) return "risk";
-  if ((profile.overall ?? 0) >= 8) return "strong";
   return "neutral";
 }
