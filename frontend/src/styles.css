@@ -158,7 +158,6 @@ a { color: inherit; }
 }
 .hub-trail-left {
   right: calc(50% + 286px);
-  flex-direction: column-reverse;
 }
 .hub-trail-right {
   left: calc(50% + 286px);
@@ -177,8 +176,8 @@ a { color: inherit; }
   animation: paw-reveal 0.45s ease forwards;
   --paw-o: 0.18;
 }
-.hub-trail-left .paw-print:nth-child(odd) { transform: translateX(-7px) rotate(-8deg); }
-.hub-trail-left .paw-print:nth-child(even) { transform: translateX(7px) rotate(8deg) scaleX(-1); }
+.hub-trail-left .paw-print:nth-child(odd) { transform: translateX(-7px) rotate(172deg); }
+.hub-trail-left .paw-print:nth-child(even) { transform: translateX(7px) rotate(188deg) scaleX(-1); }
 .hub-trail-right .paw-print:nth-child(odd) { transform: translateX(7px) rotate(172deg); }
 .hub-trail-right .paw-print:nth-child(even) { transform: translateX(-7px) rotate(188deg) scaleX(-1); }
 .paw-single {

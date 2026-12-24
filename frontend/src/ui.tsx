@@ -201,7 +201,7 @@ function HubPaws() {
             className="paw-print"
             src="/paw.png"
             alt=""
-            style={{ animationDelay: `${0.14 + index * 0.12}s` }}
+            style={{ animationDelay: `${0.08 + (HUB_TRAIL_COUNT + index) * 0.12}s` }}
           />
         ))}
       </div>
