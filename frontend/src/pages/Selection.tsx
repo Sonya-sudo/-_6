@@ -214,17 +214,26 @@ function kinGenitive(name?: string) {
 }
 
 function pedigreeLayout(rows: PedSlot[][]) {
-  const contentW = Math.max(...rows.map((row) => rowWidth(row.length)));
+  const deepest = rows[rows.length - 1] ?? [];
+  const contentW = rowWidth(deepest.length);
   const worldW = LABEL_W + contentW + PAD;
   const worldH = PAD + rows.length * (CARD_H + GAP_Y);
-  const placed = rows.flatMap((row, gen) => {
-    const left = LABEL_W + (contentW - rowWidth(row.length)) / 2;
-    return row.map((slot, index) => {
-      const x = cardLeft(index, left);
-      const y = PAD + 20 + gen * (CARD_H + GAP_Y);
-      return { slot, gen, index, x, y, cx: x + CARD_W / 2 };
+  const centers: number[][] = rows.map(() => []);
+  centers[rows.length - 1] = deepest.map((_, index) => cardLeft(index, LABEL_W) + CARD_W / 2);
+  for (let gen = rows.length - 2; gen >= 0; gen--) {
+    centers[gen] = rows[gen].map((_, index) => {
+      const left = centers[gen + 1][index * 2];
+      const right = centers[gen + 1][index * 2 + 1];
+      return right == null ? left : (left + right) / 2;
     });
-  });
+  }
+  const placed = rows.flatMap((row, gen) =>
+    row.map((slot, index) => {
+      const cx = centers[gen][index];
+      const y = PAD + 20 + gen * (CARD_H + GAP_Y);
+      return { slot, gen, index, x: cx - CARD_W / 2, y, cx };
+    }),
+  );
   return { placed, worldW, worldH };
 }
 
@@ -242,20 +251,26 @@ function PedigreeCanvas({ root, maxDepth = 6 }: { root: PedigreeNode; maxDepth?:
   const fit = useCallback(() => {
     const el = viewRef.current;
     if (!el) return;
-    const focusRows = Math.min(rows.length, 3);
-    const focusCount = rows[focusRows - 1]?.length ?? 1;
-    const focusW = LABEL_W + rowWidth(focusCount) + PAD * 2;
-    const focusH = PAD + 20 + focusRows * (CARD_H + GAP_Y) - GAP_Y + 10;
-    const next = Math.min(el.clientWidth / focusW, el.clientHeight / focusH, 1);
-    const safe = Math.max(0.55, next);
     const root = layout.placed[0];
-    const nextGen = layout.placed.find((item) => item.gen === focusRows);
-    let top = 8;
-    if (nextGen) top = Math.max(top, el.clientHeight - (nextGen.y - 36) * safe);
+    const nodes = layout.placed.filter((item) => item.slot.node);
+    const minX = Math.min(...nodes.map((item) => item.x));
+    const maxX = Math.max(...nodes.map((item) => item.x + CARD_W));
+    const minY = Math.min(...nodes.map((item) => item.y));
+    const maxY = Math.max(...nodes.map((item) => item.y + CARD_H));
+    const treeW = Math.max(1, maxX - minX);
+    const treeH = Math.max(1, maxY - minY);
+    const fitScale = Math.min(el.clientWidth / (treeW + 56), el.clientHeight / (treeH + 48), 1);
+    if (fitScale >= 0.55) {
+      setScale(fitScale);
+      setTx((el.clientWidth - treeW * fitScale) / 2 - minX * fitScale);
+      setTy(12 - minY * fitScale);
+      return;
+    }
+    const safe = 0.9;
     setScale(safe);
     setTx(el.clientWidth / 2 - (root?.cx ?? layout.worldW / 2) * safe);
-    setTy(top);
-  }, [layout.worldW, rows]);
+    setTy(24 - (root?.y ?? 0) * safe);
+  }, [layout, rows]);
 
   useLayoutEffect(() => {
     fit();
@@ -286,25 +301,31 @@ function PedigreeCanvas({ root, maxDepth = 6 }: { root: PedigreeNode; maxDepth?:
     el.addEventListener("dragstart", blockSelect);
     const onResize = () => fit();
     window.addEventListener("resize", onResize);
+    const observer = new ResizeObserver(onResize);
+    observer.observe(el);
     return () => {
       el.removeEventListener("wheel", onWheel);
       el.removeEventListener("selectstart", blockSelect);
       el.removeEventListener("dragstart", blockSelect);
       window.removeEventListener("resize", onResize);
+      observer.disconnect();
     };
   }, [fit]);
 
   const branches = layout.placed.flatMap((parent) => {
-    const children = layout.placed.filter((item) => item.gen === parent.gen + 1 && Math.floor(item.index / 2) === parent.index);
+    if (!parent.slot.node) return [];
+    const children = layout.placed.filter((item) => item.gen === parent.gen + 1 && Math.floor(item.index / 2) === parent.index && item.slot.node);
     if (!children.length) return [];
     const y1 = parent.y + CARD_H;
     const y2 = children[0].y;
     const barY = y1 + 16;
     const left = children[0];
     const right = children[1];
+    const barLeft = Math.min(parent.cx, left.cx, right ? right.cx : left.cx);
+    const barRight = Math.max(parent.cx, left.cx, right ? right.cx : left.cx);
     const paths = [
       `M ${parent.cx} ${y1} L ${parent.cx} ${barY}`,
-      `M ${left.cx} ${barY} L ${right ? right.cx : left.cx} ${barY}`,
+      `M ${barLeft} ${barY} L ${barRight} ${barY}`,
       ...children.map((child) => `M ${child.cx} ${barY} L ${child.cx} ${y2}`),
     ];
     const descendant = parent.slot.node?.name;
@@ -384,7 +405,7 @@ function PedigreeCanvas({ root, maxDepth = 6 }: { root: PedigreeNode; maxDepth?:
               </div>
             );
           })}
-          {layout.placed.map((item) => (
+          {layout.placed.filter((item) => item.slot.node).map((item) => (
             <div
               key={`${item.slot.key}-${item.slot.role}`}
               className="ped-slot"

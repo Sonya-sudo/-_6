@@ -178,27 +178,31 @@ export function pawKind(pathname: string) {
   return "single";
 }
 
-function PawTrail({ kind }: { kind: "catalog" }) {
-  return (
-    <div className={`page-paws paws-${kind}`} aria-hidden>
-      {Array.from({ length: 9 }, (_, index) => (
-        <img key={index} className={`paw-print p${index + 1}`} src="/paw.png" alt="" />
-      ))}
-    </div>
-  );
-}
+const HUB_TRAIL_COUNT = 7;
 
 function HubPaws() {
   return (
     <div className="hub-trails" aria-hidden>
       <div className="hub-trail hub-trail-left">
-        {Array.from({ length: 6 }, (_, index) => (
-          <img key={index} className={`paw-print p${index + 1}`} src="/paw.png" alt="" />
+        {Array.from({ length: HUB_TRAIL_COUNT }, (_, index) => (
+          <img
+            key={index}
+            className="paw-print"
+            src="/paw.png"
+            alt=""
+            style={{ animationDelay: `${0.08 + index * 0.12}s` }}
+          />
         ))}
       </div>
       <div className="hub-trail hub-trail-right">
-        {Array.from({ length: 6 }, (_, index) => (
-          <img key={index} className={`paw-print p${index + 1}`} src="/paw.png" alt="" />
+        {Array.from({ length: HUB_TRAIL_COUNT }, (_, index) => (
+          <img
+            key={index}
+            className="paw-print"
+            src="/paw.png"
+            alt=""
+            style={{ animationDelay: `${0.14 + index * 0.12}s` }}
+          />
         ))}
       </div>
     </div>
@@ -248,7 +252,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
       <main className="main">
-        {kind === "catalog" ? <PawTrail kind="catalog" /> : null}
         <div className={`main-body ${kind === "hub" ? "is-hub" : ""} ${CATALOG_PATHS.has(location.pathname) || location.pathname === "/selection/pedigree" ? "is-fill" : ""}`}>{children}</div>
       </main>
     </div>
@@ -270,12 +273,12 @@ export function Hub({ kicker, title, children }: { kicker: string; title: string
 
 export function PageTitle({ title, children }: { title: string; children?: React.ReactNode }) {
   const location = useLocation();
-  const single = pawKind(location.pathname) === "single";
+  const showPaw = pawKind(location.pathname) !== "hub";
   return (
     <div className="spread page-title" style={{ marginBottom: 16 }}>
       <h2>{title}</h2>
       <div className="row actions">
-        {single ? <img className="paw-single" src="/paw.png" alt="" /> : null}
+        {showPaw ? <img className="paw-single" src="/paw.png" alt="" /> : null}
         {children}
       </div>
     </div>
