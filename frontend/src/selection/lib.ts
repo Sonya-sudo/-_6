@@ -116,7 +116,14 @@ export function buildPedigree(
   ): PedigreeNode => {
     const profile = current ? dogProfile(current, entries, templates) : undefined;
     const admission = current ? admissionOf(current, entries, events, templates) : undefined;
-    const diseases = current ? diseasesOf(current, profile?.risks.filter((risk) => /hd|ocd|ed|заболев/i.test(`${risk.id} ${risk.label}`)).map((risk) => risk.label) ?? []) : [];
+    const diseases = current
+      ? diseasesOf(
+          current,
+          profile?.risks
+            .filter((risk) => (risk.severity === "medium" || risk.severity === "high") && /hd|ocd|ed|заболев/i.test(`${risk.id} ${risk.label}`))
+            .map((risk) => risk.label) ?? [],
+        )
+      : [];
     const node: PedigreeNode = {
       key: `${side}-${generation}-${current?.chip ?? name}`,
       name: current?.name ?? name,

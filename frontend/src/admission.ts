@@ -64,9 +64,16 @@ export function titlesOf(dog: Dog, entries: Entry[], events: ClubEvent[], templa
   return titles;
 }
 
+function looksHealthy(value: string) {
+  const text = value.trim().toLowerCase().replace(/\s+/g, " ");
+  if (!text) return true;
+  return /^(a|a1|a2|a\/b|свободен|свободна|нет|чист|чисто|норма|в норме)([^\p{L}]|$)/u.test(text)
+    || /в норме|свобод/.test(text);
+}
+
 export function diseasesOf(dog: Dog, extra: string[] = []) {
-  const items = [...extra];
-  if (dog.hd?.trim()) items.push(`HD ${dog.hd.trim()}`);
-  if (dog.ocd?.trim()) items.push(`OCD ${dog.ocd.trim()}`);
+  const items = extra.filter((item) => item.trim() && !looksHealthy(item.replace(/^(hd|ocd|ed)\s*/i, "")));
+  if (dog.hd?.trim() && !looksHealthy(dog.hd)) items.push(`HD ${dog.hd.trim()}`);
+  if (dog.ocd?.trim() && !looksHealthy(dog.ocd)) items.push(`OCD ${dog.ocd.trim()}`);
   return [...new Set(items.filter(Boolean))];
 }
