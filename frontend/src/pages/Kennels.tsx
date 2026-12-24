@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { formatDate, useClub } from "../store";
 import type { Kennel } from "../types";
-import { PageTitle, PhoneField, formatPhoneDisplay } from "../ui";
+import { ExportStub, PageTitle, PhoneField, formatPhoneDisplay } from "../ui";
 
 const blank = (): Kennel => ({ id: 0, name: "", country: "Kazakhstan" });
 
@@ -17,6 +17,7 @@ export function KennelFilePage() {
     <div>
       <PageTitle title="Картотека питомников">
         <Link className="btn" to="/kennels/new">Регистрация</Link>
+        <ExportStub />
         <Link className="btn secondary" to="/kennels">Назад</Link>
       </PageTitle>
       {message && <div className="error">{message}</div>}

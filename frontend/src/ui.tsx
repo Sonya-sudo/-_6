@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { ROLE_LABELS, useAuth } from "./auth";
+import { navFor } from "./access";
 import { useClub } from "./store";
 
 /** Keep at most 10 national digits; strip leading 7/8 country code if pasted. */
@@ -173,19 +174,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </NavLink>
         <nav className="nav">
-          <NavLink to="/" end className={({ isActive }) => (isActive ? "active" : "")}>
-            Главная
-          </NavLink>
-          <NavLink to="/dogs" className={({ isActive }) => (isActive ? "active" : "")}>Собаки</NavLink>
-          <NavLink to="/owners" className={({ isActive }) => (isActive ? "active" : "")}>Владельцы</NavLink>
-          <NavLink to="/kennels" className={({ isActive }) => (isActive ? "active" : "")}>Питомники</NavLink>
-          <NavLink to="/events" className={({ isActive }) => (isActive ? "active" : "")}>Мероприятия</NavLink>
-          <NavLink to="/selection" className={({ isActive }) => (isActive ? "active" : "")}>Селекция</NavLink>
-          {auth.user?.role === "selector" ? (
-            <NavLink to="/accounts" className={({ isActive }) => (isActive ? "active" : "")}>
-              Создать учётку
+          {navFor(auth.user?.role ?? "owner").map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) => (isActive ? "active" : "")}
+            >
+              {item.label}
             </NavLink>
-          ) : null}
+          ))}
         </nav>
         <div className="rail-note">
           {auth.user ? (
@@ -203,7 +201,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
           ) : null}
         </div>
       </aside>
-      <main className="main">{children}</main>
+      <main className="main">
+        <div className="page-paws" aria-hidden>
+          <img className="paw-print p1" src="/paw.png" alt="" />
+          <img className="paw-print p2" src="/paw.png" alt="" />
+          <img className="paw-print p3" src="/paw.png" alt="" />
+          <img className="paw-print p4" src="/paw.png" alt="" />
+          <img className="paw-print p5" src="/paw.png" alt="" />
+        </div>
+        <div className="main-body">{children}</div>
+      </main>
     </div>
   );
 }
@@ -227,5 +234,17 @@ export function PageTitle({ title, children }: { title: string; children?: React
       <h2>{title}</h2>
       <div className="row actions">{children}</div>
     </div>
+  );
+}
+
+export function ExportStub({ label = "Экспорт отчёта" }: { label?: string }) {
+  const [note, setNote] = useState(false);
+  return (
+    <span className="export-stub">
+      <button type="button" className="btn ghost" onClick={() => setNote(true)}>
+        {label}
+      </button>
+      {note ? <span className="muted tiny">Выгрузка файла появится вместе с бэкендом.</span> : null}
+    </span>
   );
 }

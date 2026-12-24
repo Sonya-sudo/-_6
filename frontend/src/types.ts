@@ -1,5 +1,7 @@
 export type Gender = "Male" | "Female";
 export type EventStatus = "In Progress" | "Завершено";
+export type TrialCode = "OSI" | "VSI";
+export type AdmissionStatus = "Допущена" | "Не допущена" | "Требуется испытание";
 
 export interface Kennel {
   id: number;
@@ -39,6 +41,21 @@ export interface Dog {
   kennelId?: number;
   pedigree?: string;
   ownerId?: number;
+  litterId?: number;
+  hd?: string;
+  ocd?: string;
+  titles?: string[];
+}
+
+export interface Litter {
+  id: number;
+  letter: string;
+  sireChip: number;
+  damChip: number;
+  matingDate?: string;
+  birthDate: string;
+  kennelId?: number;
+  createdBy?: string;
 }
 
 export interface RadioOption {
@@ -70,6 +87,7 @@ export interface Discipline {
 export interface Template {
   id: number;
   title: string;
+  code?: TrialCode;
   disciplines: Discipline[];
   criteria: Criterion[];
 }
@@ -115,6 +133,7 @@ export interface ClubState {
   kennels: Kennel[];
   owners: Owner[];
   dogs: Dog[];
+  litters: Litter[];
   templates: Template[];
   events: ClubEvent[];
   entries: Entry[];

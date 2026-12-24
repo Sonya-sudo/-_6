@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
+import { homeTiles } from "../access";
 import { ROLE_LABELS, useAuth } from "../auth";
 import { Hub } from "../ui";
 
 export function HomePage() {
   const auth = useAuth();
+  const tiles = homeTiles(auth.user?.role ?? "owner");
   return (
     <section className="home-screen">
       <div className="home-atmosphere" aria-hidden>
@@ -44,32 +46,12 @@ export function HomePage() {
           </div>
 
           <div className="home-menu">
-            <Link to="/dogs" className="home-tile">
-              <strong>Собаки</strong>
-              <span>Картотека и регистрация</span>
-            </Link>
-            <Link to="/owners" className="home-tile">
-              <strong>Владельцы</strong>
-              <span>Картотека владельцев</span>
-            </Link>
-            <Link to="/kennels" className="home-tile">
-              <strong>Питомники</strong>
-              <span>Реестр питомников</span>
-            </Link>
-            <Link to="/events" className="home-tile">
-              <strong>Мероприятия</strong>
-              <span>Расписание и архив</span>
-            </Link>
-            <Link to="/selection" className="home-tile">
-              <strong>Селекция</strong>
-              <span>Пары, родословная, подбор</span>
-            </Link>
-            {auth.user?.role === "selector" ? (
-              <Link to="/accounts" className="home-tile">
-                <strong>Создать учётку</strong>
-                <span>Логин, пароль и роль — только селекционер</span>
+            {tiles.map((tile) => (
+              <Link key={tile.to} to={tile.to} className="home-tile">
+                <strong>{tile.title}</strong>
+                <span>{tile.text}</span>
               </Link>
-            ) : null}
+            ))}
           </div>
         </div>
       </div>
@@ -78,10 +60,16 @@ export function HomePage() {
 }
 
 export function DogsHub() {
+  const auth = useAuth();
+  const canRegister = auth.user?.role === "selector" || auth.user?.role === "breeder";
   return (
-    <Hub kicker="Собаки" title="Реестр собак" text="Картотека с поиском и регистрация новой собаки.">
+    <Hub
+      kicker="Собаки"
+      title={auth.user?.role === "owner" ? "Мои собаки" : "Реестр собак"}
+      text={auth.user?.role === "owner" ? "Свои собаки, допуск и результаты испытаний." : "Картотека с поиском и регистрация новой собаки."}
+    >
       <Link to="/dogs/file">Картотека</Link>
-      <Link to="/dogs/new">Регистрация</Link>
+      {canRegister ? <Link to="/dogs/new">Регистрация</Link> : null}
     </Hub>
   );
 }
@@ -105,11 +93,13 @@ export function KennelsHub() {
 }
 
 export function EventsHub() {
+  const auth = useAuth();
+  const selector = auth.user?.role === "selector";
   return (
     <Hub kicker="Календарь" title="Мероприятия" text="Текущее расписание, регистрация по шаблону и архив завершённых испытаний.">
       <Link to="/events/schedule">Расписание</Link>
-      <Link to="/events/templates">Регистрация</Link>
-      <Link to="/events/archive">Архив мероприятий</Link>
+      {selector ? <Link to="/events/templates">Регистрация</Link> : <Link to="/events/archive">Архив и протоколы</Link>}
+      {selector ? <Link to="/events/archive">Архив мероприятий</Link> : null}
     </Hub>
   );
 }

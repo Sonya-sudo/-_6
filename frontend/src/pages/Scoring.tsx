@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { formatDate, trialTotal, useClub } from "../store";
 import type { AnswerLine, Entry, ScoreLine, Template } from "../types";
-import { PageTitle } from "../ui";
+import { ExportStub, PageTitle } from "../ui";
 
 export function ScoringPage() {
   const club = useClub();
@@ -123,6 +123,7 @@ function ScoringForm({
   return (
     <div>
       <PageTitle title="Результаты мероприятия">
+        <ExportStub label="Экспорт протокола" />
         <Link className="btn ghost" to={`/events/${eventId}/card`}>Сводка</Link>
         <Link className="btn secondary" to="/events/schedule">Назад</Link>
       </PageTitle>

@@ -200,14 +200,3 @@ export function traitTone(value: number | null, max = 10): "strong" | "mid" | "w
 export function riskTone(severity: RiskFlag["severity"]) {
   return severity;
 }
-
-export const TRAIT_CONSTRUCTOR_DEFAULTS = [
-  { id: "coat", label: "Жёсткая шерсть", mode: "dominant" as const, weight: 3 },
-  { id: "beard", label: "Борода / брови", mode: "dominant" as const, weight: 2 },
-  { id: "liver", label: "Пегий окрас", mode: "recessive" as const, weight: 2 },
-  { id: "nose", label: "Сильный нюх", mode: "polygenic" as const, weight: 4 },
-  { id: "point", label: "Врождённая стойка", mode: "polygenic" as const, weight: 4 },
-  { id: "water", label: "Любовь к воде", mode: "polygenic" as const, weight: 3 },
-  { id: "hd", label: "Свобода от HD", mode: "health" as const, weight: 5 },
-  { id: "temper", label: "Уравновешенность", mode: "polygenic" as const, weight: 4 },
-];
