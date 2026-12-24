@@ -183,21 +183,44 @@ function PedigreeCard({ slot }: { slot: PedSlot }) {
 
 const CARD_W = 176;
 const CARD_H = 132;
-const GAP_X = 18;
-const GAP_Y = 52;
+const PAIR_GAP = 12;
+const GROUP_GAP = 44;
+const GAP_Y = 78;
 const LABEL_W = 118;
 const PAD = 18;
 
+function rowWidth(count: number) {
+  if (count <= 1) return CARD_W;
+  const pairs = Math.ceil(count / 2);
+  return pairs * (CARD_W * 2 + PAIR_GAP) + Math.max(0, pairs - 1) * GROUP_GAP;
+}
+
+function cardLeft(index: number, rowLeft: number) {
+  const pair = Math.floor(index / 2);
+  const within = index % 2;
+  return rowLeft + pair * (CARD_W * 2 + PAIR_GAP + GROUP_GAP) + within * (CARD_W + PAIR_GAP);
+}
+
+function kinGenitive(name?: string) {
+  const value = (name ?? "").trim();
+  if (!value) return "предка";
+  if (/[\s-]/.test(value)) return value;
+  const lower = value.toLocaleLowerCase("ru");
+  if (lower.endsWith("а")) return `${value.slice(0, -1)}${"гкхжчшщ".includes(lower.slice(-2, -1)) ? "и" : "ы"}`;
+  if (lower.endsWith("я")) return `${value.slice(0, -1)}и`;
+  if (lower.endsWith("ь") || lower.endsWith("й")) return `${value.slice(0, -1)}я`;
+  if (/[бвгджзклмнпрстфхцчшщ]$/i.test(value)) return `${value}а`;
+  return value;
+}
+
 function pedigreeLayout(rows: PedSlot[][]) {
-  const colW = CARD_W + GAP_X;
-  const widest = Math.max(...rows.map((row) => row.length));
-  const worldW = LABEL_W + widest * colW + PAD;
+  const contentW = Math.max(...rows.map((row) => rowWidth(row.length)));
+  const worldW = LABEL_W + contentW + PAD;
   const worldH = PAD + rows.length * (CARD_H + GAP_Y);
   const placed = rows.flatMap((row, gen) => {
-    const rowW = row.length * colW - GAP_X;
-    const left = LABEL_W + (widest * colW - GAP_X - rowW) / 2;
+    const left = LABEL_W + (contentW - rowWidth(row.length)) / 2;
     return row.map((slot, index) => {
-      const x = left + index * colW;
+      const x = cardLeft(index, left);
       const y = PAD + 20 + gen * (CARD_H + GAP_Y);
       return { slot, gen, index, x, y, cx: x + CARD_W / 2 };
     });
@@ -221,7 +244,7 @@ function PedigreeCanvas({ root, maxDepth = 6 }: { root: PedigreeNode; maxDepth?:
     if (!el) return;
     const focusRows = Math.min(rows.length, 3);
     const focusCount = rows[focusRows - 1]?.length ?? 1;
-    const focusW = LABEL_W + focusCount * (CARD_W + GAP_X) + PAD * 2;
+    const focusW = LABEL_W + rowWidth(focusCount) + PAD * 2;
     const focusH = PAD + 20 + focusRows * (CARD_H + GAP_Y) - GAP_Y + 10;
     const next = Math.min(el.clientWidth / focusW, el.clientHeight / focusH, 1);
     const safe = Math.max(0.55, next);
@@ -255,25 +278,46 @@ function PedigreeCanvas({ root, maxDepth = 6 }: { root: PedigreeNode; maxDepth?:
       setTy(py - wy * next);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
+    const blockSelect = (event: Event) => {
+      event.preventDefault();
+      window.getSelection()?.removeAllRanges();
+    };
+    el.addEventListener("selectstart", blockSelect);
+    el.addEventListener("dragstart", blockSelect);
     const onResize = () => fit();
     window.addEventListener("resize", onResize);
     return () => {
       el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("selectstart", blockSelect);
+      el.removeEventListener("dragstart", blockSelect);
       window.removeEventListener("resize", onResize);
     };
   }, [fit]);
 
-  const connectors = layout.placed.flatMap((item) => {
-    if (item.gen === 0) return [];
-    const parent = layout.placed.find((node) => node.gen === item.gen - 1 && node.index === Math.floor(item.index / 2));
-    if (!parent) return [];
-    const x1 = parent.cx;
+  const branches = layout.placed.flatMap((parent) => {
+    const children = layout.placed.filter((item) => item.gen === parent.gen + 1 && Math.floor(item.index / 2) === parent.index);
+    if (!children.length) return [];
     const y1 = parent.y + CARD_H;
-    const x2 = item.cx;
-    const y2 = item.y;
-    const mid = (y1 + y2) / 2;
-    return [`M ${x1} ${y1} L ${x1} ${mid} L ${x2} ${mid} L ${x2} ${y2}`];
+    const y2 = children[0].y;
+    const barY = y1 + 16;
+    const left = children[0];
+    const right = children[1];
+    const paths = [
+      `M ${parent.cx} ${y1} L ${parent.cx} ${barY}`,
+      `M ${left.cx} ${barY} L ${right ? right.cx : left.cx} ${barY}`,
+      ...children.map((child) => `M ${child.cx} ${barY} L ${child.cx} ${y2}`),
+    ];
+    const descendant = parent.slot.node?.name;
+    const labels = children.map((child) => ({
+      key: `${parent.slot.key}-${child.index}`,
+      text: `${child.index % 2 === 0 ? "отец" : "мать"} ${kinGenitive(descendant)}`,
+      x: child.cx,
+      y: y2 - 22,
+    }));
+    return [{ key: `${parent.gen}-${parent.index}`, paths, labels }];
   });
+  const connectors = branches.flatMap((branch) => branch.paths);
+  const branchLabels = branches.flatMap((branch) => branch.labels);
 
   return (
     <div className="ped-shell">
@@ -282,13 +326,26 @@ function PedigreeCanvas({ root, maxDepth = 6 }: { root: PedigreeNode; maxDepth?:
         className="ped-viewport"
         onPointerDown={(event) => {
           if (event.button !== 0) return;
+          event.preventDefault();
+          window.getSelection()?.removeAllRanges();
           (event.currentTarget as HTMLDivElement).setPointerCapture(event.pointerId);
           drag.current = { x: event.clientX, y: event.clientY, tx, ty };
         }}
         onPointerMove={(event) => {
           if (!drag.current) return;
+          event.preventDefault();
+          window.getSelection()?.removeAllRanges();
           setTx(drag.current.tx + event.clientX - drag.current.x);
           setTy(drag.current.ty + event.clientY - drag.current.y);
+        }}
+        onMouseDown={(event) => {
+          if (event.button !== 0) return;
+          event.preventDefault();
+          window.getSelection()?.removeAllRanges();
+        }}
+        onSelect={(event) => {
+          event.preventDefault();
+          window.getSelection()?.removeAllRanges();
         }}
         onPointerUp={() => { drag.current = null; }}
         onPointerCancel={() => { drag.current = null; }}
@@ -306,6 +363,15 @@ function PedigreeCanvas({ root, maxDepth = 6 }: { root: PedigreeNode; maxDepth?:
               <path key={index} d={d} />
             ))}
           </svg>
+          {branchLabels.map((label) => (
+            <div
+              key={label.key}
+              className="ped-link-label"
+              style={{ left: label.x, top: label.y }}
+            >
+              {label.text}
+            </div>
+          ))}
           {rows.map((_, gen) => {
             const first = layout.placed.find((item) => item.gen === gen);
             return (

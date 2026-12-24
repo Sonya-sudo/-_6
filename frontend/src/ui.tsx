@@ -178,13 +178,29 @@ export function pawKind(pathname: string) {
   return "single";
 }
 
-function PawTrail({ kind }: { kind: "hub" | "catalog" }) {
-  const count = kind === "hub" ? 12 : 9;
+function PawTrail({ kind }: { kind: "catalog" }) {
   return (
     <div className={`page-paws paws-${kind}`} aria-hidden>
-      {Array.from({ length: count }, (_, index) => (
+      {Array.from({ length: 9 }, (_, index) => (
         <img key={index} className={`paw-print p${index + 1}`} src="/paw.png" alt="" />
       ))}
+    </div>
+  );
+}
+
+function HubPaws() {
+  return (
+    <div className="hub-trails" aria-hidden>
+      <div className="hub-trail hub-trail-left">
+        {Array.from({ length: 6 }, (_, index) => (
+          <img key={index} className={`paw-print p${index + 1}`} src="/paw.png" alt="" />
+        ))}
+      </div>
+      <div className="hub-trail hub-trail-right">
+        {Array.from({ length: 6 }, (_, index) => (
+          <img key={index} className={`paw-print p${index + 1}`} src="/paw.png" alt="" />
+        ))}
+      </div>
     </div>
   );
 }
@@ -232,7 +248,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
       <main className="main">
-        {kind === "single" ? null : <PawTrail kind={kind} />}
+        {kind === "catalog" ? <PawTrail kind="catalog" /> : null}
         <div className={`main-body ${kind === "hub" ? "is-hub" : ""} ${CATALOG_PATHS.has(location.pathname) || location.pathname === "/selection/pedigree" ? "is-fill" : ""}`}>{children}</div>
       </main>
     </div>
@@ -242,6 +258,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 export function Hub({ kicker, title, children }: { kicker: string; title: string; text?: string; children: React.ReactNode }) {
   return (
     <section className="hub">
+      <HubPaws />
       <div className="hub-card">
         <div className="eyebrow">{kicker}</div>
         <h1>{title}</h1>
