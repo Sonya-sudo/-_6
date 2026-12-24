@@ -196,37 +196,89 @@ function headingRect(title: HTMLElement) {
   return range.getBoundingClientRect();
 }
 
-function buildHubTrail(hub: DOMRect, card: DOMRect, heading: DOMRect): HubPaw[] {
+function walkRot(from: { x: number; y: number }, to: { x: number; y: number }) {
+  return (Math.atan2(to.x - from.x, from.y - to.y) * 180) / Math.PI;
+}
+
+function hubPawSize() {
+  return window.matchMedia("(max-width: 980px)").matches ? 28 : 40;
+}
+
+function buildHubTrail(hub: DOMRect, card: DOMRect, heading: DOMRect, pawSize: number): HubPaw[] {
   const ox = hub.left;
   const oy = hub.top;
-  const pad = 22;
-  const clampX = (x: number) => Math.min(hub.width - pad, Math.max(pad, x));
+  const half = pawSize / 2;
+  // paw.png has transparent margins; park the print itself on the screen edge.
+  const insetX = pawSize * (110 / 626);
+  const insetBottom = pawSize * ((626 - 534) / 626);
+  const startX = half - insetX;
+  const endX = hub.width - (half - pawSize * ((626 - 515) / 626));
+  const footY = hub.height - (half - insetBottom);
   const titleY = heading.top + heading.height * 0.55 - oy;
   const textLeft = heading.left - ox;
   const textRight = heading.right - ox;
-  const leftRail = clampX(card.left - ox - 26);
-  const rightRail = clampX(card.right - ox + 26);
-  const footY = Math.min(hub.height - 28, card.bottom - oy + 52);
-  const paws: HubPaw[] = [];
+  const leftLimit = Math.max(startX, card.left - ox - 28);
+  const rightLimit = Math.min(endX, card.right - ox + 28);
+  const points: { x: number; y: number; over?: boolean }[] = [];
 
-  for (let i = 0; i < 4; i++) {
-    const t = i / 3;
-    const x = clampX(leftRail + (i % 2 === 0 ? -8 : 8));
-    const y = footY + (titleY - footY) * t;
-    paws.push(pawAt(x, y, 0, paws.length));
+  const leftJoin = { x: Math.min(textLeft - 18, leftLimit), y: titleY };
+  const rightJoin = { x: Math.max(textRight + 18, rightLimit), y: titleY };
+  for (let i = 0; i < 7; i++) {
+    const t = i / 6;
+    const wobble = i === 0 || i === 6 ? 0 : (i % 2 === 0 ? -7 : 7);
+    const x = startX + (leftJoin.x - startX) * t + wobble;
+    points.push({
+      x: Math.min(Math.max(x, startX), leftLimit),
+      y: footY + (leftJoin.y - footY) * t,
+    });
   }
+  points.push({ x: (leftLimit + textLeft) / 2, y: titleY });
+  points.push({ x: textLeft - 2, y: titleY });
   for (let i = 0; i < 6; i++) {
     const t = i / 5;
-    const x = clampX(textLeft + 6 + (Math.max(textRight - textLeft, 80) - 12) * t);
-    const y = titleY + (i % 2 === 0 ? -5 : 5);
-    paws.push(pawAt(x, y, 90, paws.length, true));
+    points.push({
+      x: textLeft + 6 + (Math.max(textRight - textLeft, 80) - 12) * t,
+      y: titleY + (i % 2 === 0 ? -5 : 5),
+      over: true,
+    });
   }
-  for (let i = 1; i <= 4; i++) {
-    const t = i / 4;
-    const x = clampX(rightRail + (i % 2 === 0 ? 8 : -8));
-    const y = titleY + (footY - titleY) * t;
-    paws.push(pawAt(x, y, 180, paws.length));
+  points.push({ x: textRight + 2, y: titleY });
+  points.push({ x: (rightLimit + textRight) / 2, y: titleY });
+  for (let i = 1; i <= 7; i++) {
+    const t = i / 7;
+    const wobble = i === 7 ? 0 : (i % 2 === 0 ? 7 : -7);
+    const x = rightJoin.x + (endX - rightJoin.x) * t + wobble;
+    points.push({
+      x: Math.max(Math.min(x, endX), rightLimit),
+      y: titleY + (footY - titleY) * t,
+    });
   }
+
+  points[0] = { x: startX, y: footY };
+  points[points.length - 1] = { x: endX, y: footY };
+
+  const paws = points.map((point, index) => {
+    const next = points[Math.min(index + 1, points.length - 1)];
+    const prev = points[Math.max(index - 1, 0)];
+    const rot = index === points.length - 1 ? walkRot(prev, point) : walkRot(point, next);
+    return pawAt(point.x, point.y, rot, index, point.over);
+  });
+
+  const reach = (rot: number) => {
+    const rad = (rot * Math.PI) / 180;
+    return half * (Math.abs(Math.cos(rad)) + Math.abs(Math.sin(rad)));
+  };
+  const first = paws[0];
+  const last = paws[paws.length - 1];
+  const firstReach = reach(first.rot);
+  const lastReach = reach(last.rot);
+  // Rotated image bounds sit inside the hub; slide the print out until it meets the corner.
+  const insetRight = pawSize * ((626 - 515) / 626);
+  const cornerNudge = pawSize * 0.15;
+  first.x = Math.max(startX, firstReach - insetX - cornerNudge);
+  first.y = Math.min(hub.height - startX, hub.height - firstReach + insetBottom + cornerNudge);
+  last.x = Math.min(endX, hub.width - lastReach + insetRight + cornerNudge);
+  last.y = Math.min(hub.height - startX, hub.height - lastReach + insetBottom + cornerNudge);
   return paws;
 }
 
@@ -246,6 +298,7 @@ function HubPaws() {
         hub.getBoundingClientRect(),
         card.getBoundingClientRect(),
         headingRect(title),
+        hubPawSize(),
       ));
     };
     place();
