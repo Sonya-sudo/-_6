@@ -32,7 +32,7 @@ const MOCK_TRAITS: Record<number, { traits: TraitScore[]; risks: RiskFlag[] }> =
       { id: "obedience", label: "Послушание", value: 9, max: 10 },
       { id: "temper", label: "Темперамент", value: 8, max: 10 },
     ],
-    risks: [{ id: "hd", label: "HD A/B", severity: "low", note: "Снимки в норме (мок)." }],
+    risks: [{ id: "hd", label: "HD A/B", severity: "low", note: "Снимки в норме." }],
   },
   9001002: {
     traits: [
@@ -45,7 +45,7 @@ const MOCK_TRAITS: Record<number, { traits: TraitScore[]; risks: RiskFlag[] }> =
     ],
     risks: [
       { id: "focus", label: "Концентрация", severity: "medium", note: "Срыв на снаряде в испытании." },
-      { id: "ed", label: "ED 1", severity: "medium", note: "Контроль в линии (мок)." },
+      { id: "ed", label: "ED 1", severity: "medium", note: "Контроль в линии." },
     ],
   },
   9001003: {

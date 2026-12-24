@@ -1,4 +1,4 @@
-import type { AdmissionStatus, ClubEvent, Dog, Entry, Template, TrialCode } from "./types";
+import type { AdmissionStatus, ClubEvent, Dog, Entry, FailKind, Template, TrialCode } from "./types";
 
 export function trialCodeOf(template: Template | undefined): TrialCode | null {
   if (!template) return null;
@@ -32,36 +32,84 @@ function latestTrial(
   return rows[0] ?? null;
 }
 
-export function trialPassed(entry: Entry | undefined) {
-  return Boolean(entry && entry.trialFailed == null && entry.trialPassed != null);
+export function failKindOf(entry: Entry | undefined): FailKind | null {
+  if (!entry?.trialFailed) return null;
+  if (entry.failKind) return entry.failKind;
+  const reason = entry.trialFailed.toLowerCase();
+  if (/заболев|болезн|травм|hd|ocd|хром/.test(reason)) return "disease";
+  if (/нарушен|срыв|снят|дисквал|агресс/.test(reason)) return "violation";
+  return "other";
 }
 
-/** Admission only when both OSI and VSI are successfully scored. Recalculated on the client. */
+export function failKindLabel(kind: FailKind | null) {
+  if (kind === "disease") return "Заболевание";
+  if (kind === "violation") return "Серьёзное нарушение";
+  if (kind === "other") return "Иная причина";
+  return "";
+}
+
+/** A trial is credited only when it was passed. Disease and serious violation never credit it. */
+export function trialPassed(entry: Entry | undefined) {
+  if (!entry || entry.trialFailed != null || entry.trialPassed == null) return false;
+  const kind = failKindOf(entry);
+  return kind == null;
+}
+
+export function trialCredit(entry: Entry | undefined) {
+  if (!entry || (entry.trialPassed == null && !entry.trialFailed)) {
+    return { credited: false, reason: "", kind: null as FailKind | null };
+  }
+  const kind = failKindOf(entry);
+  const credited = trialPassed(entry);
+  return {
+    credited,
+    reason: entry.trialFailed ?? "",
+    kind,
+  };
+}
+
+/** Admission only when both mandatory trials, OSI and VSI, are credited. */
 export function admissionOf(
   dog: Dog,
   entries: Entry[],
   events: ClubEvent[],
   templates: Template[],
-): { status: AdmissionStatus; admitted: boolean; osi: boolean; vsi: boolean } {
+): {
+  status: AdmissionStatus;
+  admitted: boolean;
+  osi: boolean;
+  vsi: boolean;
+  osiReason: string;
+  vsiReason: string;
+  osiKind: FailKind | null;
+  vsiKind: FailKind | null;
+} {
   const osi = latestTrial(dog.chip, "OSI", entries, events, templates);
   const vsi = latestTrial(dog.chip, "VSI", entries, events, templates);
-  const osiOk = trialPassed(osi?.entry);
-  const vsiOk = trialPassed(vsi?.entry);
-  if (osiOk && vsiOk) return { status: "Допущена", admitted: true, osi: true, vsi: true };
-  if ((osi && !osiOk) || (vsi && !vsiOk)) return { status: "Не допущена", admitted: false, osi: osiOk, vsi: vsiOk };
-  return { status: "Требуется испытание", admitted: false, osi: osiOk, vsi: vsiOk };
+  const osiCredit = trialCredit(osi?.entry);
+  const vsiCredit = trialCredit(vsi?.entry);
+  const osiOk = osiCredit.credited;
+  const vsiOk = vsiCredit.credited;
+  const osiReason = osiCredit.reason;
+  const vsiReason = vsiCredit.reason;
+  const osiKind = osiCredit.kind;
+  const vsiKind = vsiCredit.kind;
+  if (osiOk && vsiOk) return { status: "Допущена", admitted: true, osi: true, vsi: true, osiReason, vsiReason, osiKind, vsiKind };
+  if ((osi && !osiOk) || (vsi && !vsiOk)) return { status: "Не допущена", admitted: false, osi: osiOk, vsi: vsiOk, osiReason, vsiReason, osiKind, vsiKind };
+  return { status: "Требуется испытание", admitted: false, osi: osiOk, vsi: vsiOk, osiReason, vsiReason, osiKind, vsiKind };
 }
 
-export function titlesOf(dog: Dog, entries: Entry[], events: ClubEvent[], templates: Template[]) {
-  const titles = [...(dog.titles ?? [])];
-  for (const entry of entries.filter((item) => item.chip === dog.chip && trialPassed(item))) {
-    const event = events.find((item) => item.id === entry.eventId);
-    const template = templates.find((item) => item.id === event?.templateId);
-    const code = trialCodeOf(template);
-    const label = code === "OSI" ? "ОСИ" : code === "VSI" ? "ВСИ" : null;
-    if (label && !titles.includes(label)) titles.push(label);
+export function trialLine(label: string, credited: boolean, reason: string, kind: FailKind | null) {
+  if (credited) return `${label}: зачтено`;
+  if (reason) {
+    const kindText = failKindLabel(kind);
+    return `${label}: не зачтено${kindText ? ` · ${kindText}` : ""} · ${reason}`;
   }
-  return titles;
+  return `${label}: не сдано`;
+}
+
+export function titlesOf(dog: Dog) {
+  return (dog.titles ?? []).filter((title) => !/^(оси|вси)$/i.test(title.trim()));
 }
 
 function looksHealthy(value: string) {

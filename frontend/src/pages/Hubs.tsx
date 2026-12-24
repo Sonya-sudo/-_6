@@ -37,9 +37,8 @@ export function HomePage() {
           <div className="home-copy">
             <div className="eyebrow">Главное меню</div>
             <h1>Deutsch Drahthaar</h1>
-            <p className="lede">Картотеки, испытания и селекция. Дальше — через боковое меню.</p>
             {auth.user ? (
-              <p className="lede">
+              <p className="home-role">
                 {auth.user.login} · {ROLE_LABELS[auth.user.role]}
               </p>
             ) : null}
@@ -66,7 +65,6 @@ export function DogsHub() {
     <Hub
       kicker="Собаки"
       title={auth.user?.role === "owner" ? "Мои собаки" : "Реестр собак"}
-      text={auth.user?.role === "owner" ? "Свои собаки, допуск и результаты испытаний." : "Картотека с поиском и регистрация новой собаки."}
     >
       <Link to="/dogs/file">Картотека</Link>
       {canRegister ? <Link to="/dogs/new">Регистрация</Link> : null}
@@ -76,7 +74,7 @@ export function DogsHub() {
 
 export function OwnersHub() {
   return (
-    <Hub kicker="Владельцы" title="Реестр владельцев" text="Картотека и регистрация. Телефон вводится как +7 (xxx) xxx-xx-xx.">
+    <Hub kicker="Владельцы" title="Реестр владельцев">
       <Link to="/owners/file">Картотека</Link>
       <Link to="/owners/new">Регистрация</Link>
     </Hub>
@@ -85,7 +83,7 @@ export function OwnersHub() {
 
 export function KennelsHub() {
   return (
-    <Hub kicker="Питомники" title="Реестр питомников" text="Картотека питомников и регистрация нового.">
+    <Hub kicker="Питомники" title="Реестр питомников">
       <Link to="/kennels/file">Картотека</Link>
       <Link to="/kennels/new">Регистрация</Link>
     </Hub>
@@ -96,7 +94,7 @@ export function EventsHub() {
   const auth = useAuth();
   const selector = auth.user?.role === "selector";
   return (
-    <Hub kicker="Календарь" title="Мероприятия" text="Текущее расписание, регистрация по шаблону и архив завершённых испытаний.">
+    <Hub kicker="Календарь" title="Мероприятия">
       <Link to="/events/schedule">Расписание</Link>
       {selector ? <Link to="/events/templates">Регистрация</Link> : <Link to="/events/archive">Архив и протоколы</Link>}
       {selector ? <Link to="/events/archive">Архив мероприятий</Link> : null}

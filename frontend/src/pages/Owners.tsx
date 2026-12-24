@@ -27,7 +27,7 @@ export function OwnerFilePage() {
   }), [club, applied]);
 
   return (
-    <div>
+    <div className="page-fill">
       <PageTitle title="Картотека владельцев">
         <Link className="btn" to="/owners/new">Регистрация</Link>
         <ExportStub />

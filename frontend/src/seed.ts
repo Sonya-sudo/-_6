@@ -493,6 +493,7 @@ export const seedState = (): ClubState => ({
       ownerName: "Нурмагамбетова Айгерим Сериковна",
       trialPassed: null,
       trialFailed: "Срыв на барьере",
+      failKind: "violation",
       scores: [
         { disciplineId: 1, score: 9 },
         { disciplineId: 2, score: 4 },
@@ -563,7 +564,8 @@ export const seedState = (): ClubState => ({
       dogName: "Искра",
       ownerName: "Нурмагамбетова Айгерим Сериковна",
       trialPassed: null,
-      trialFailed: "Не прошла ОСИ",
+      trialFailed: "Заболевание: хромота на испытании",
+      failKind: "disease",
       scores: [
         { disciplineId: 11, score: 3 },
         { disciplineId: 12, score: 4 },

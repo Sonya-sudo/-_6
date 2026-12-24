@@ -3,7 +3,7 @@ import { admissionOf } from "./admission";
 import { seedState } from "./seed";
 import type { AnswerLine, ClubEvent, ClubState, Dog, Entry, Kennel, Litter, Owner, ScoreLine, Template } from "./types";
 
-const KEY = "club6-frontend-v3";
+const KEY = "club6-frontend-v4";
 const LETTERS = "АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЭЮЯ";
 
 function load(): ClubState {
@@ -66,7 +66,7 @@ interface ClubApi extends ClubState {
   createEvent(event: Omit<ClubEvent, "id" | "status">, chips: number[]): number;
   updateEvent(event: ClubEvent): void;
   deleteEvent(id: number): void;
-  saveEntryResult(entryId: number, scores: ScoreLine[], answers: AnswerLine[], failed: boolean, failReason: string): void;
+  saveEntryResult(entryId: number, scores: ScoreLine[], answers: AnswerLine[], failed: boolean, failReason: string, failKind?: Entry["failKind"]): void;
   completeEvent(eventId: number): void;
 }
 
@@ -298,7 +298,7 @@ export function ClubProvider({ children }: { children: ReactNode }) {
           entries: current.entries.filter((item) => item.eventId !== id),
         }));
       },
-      saveEntryResult(entryId, scores, answers, failed, failReason) {
+      saveEntryResult(entryId, scores, answers, failed, failReason, failKind) {
         commit((current) => {
           const entries = current.entries.map((entry) => {
             if (entry.id !== entryId) return entry;
@@ -309,6 +309,7 @@ export function ClubProvider({ children }: { children: ReactNode }) {
               scores,
               answers,
               trialFailed: failed ? failReason.trim() || "Не пройдено" : null,
+              failKind: failed ? failKind ?? "other" : null,
               trialPassed: trialTotal(template, scores, failed),
             };
           });

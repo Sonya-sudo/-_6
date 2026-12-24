@@ -2,6 +2,7 @@ export type Gender = "Male" | "Female";
 export type EventStatus = "In Progress" | "Завершено";
 export type TrialCode = "OSI" | "VSI";
 export type AdmissionStatus = "Допущена" | "Не допущена" | "Требуется испытание";
+export type FailKind = "disease" | "violation" | "other";
 
 export interface Kennel {
   id: number;
@@ -125,6 +126,7 @@ export interface Entry {
   ownerName: string;
   trialPassed: number | null;
   trialFailed: string | null;
+  failKind?: FailKind | null;
   scores: ScoreLine[];
   answers: AnswerLine[];
 }

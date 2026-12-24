@@ -3,7 +3,6 @@ import type { Role } from "./auth";
 export type NavItem = { to: string; label: string; end?: boolean };
 
 const SELECTOR_NAV: NavItem[] = [
-  { to: "/", label: "Главная", end: true },
   { to: "/dogs", label: "Собаки" },
   { to: "/owners", label: "Владельцы" },
   { to: "/kennels", label: "Питомники" },
@@ -16,19 +15,12 @@ const SELECTOR_NAV: NavItem[] = [
 export function navFor(role: Role): NavItem[] {
   if (role === "selector") return SELECTOR_NAV;
   if (role === "breeder") {
-    return [
-      { to: "/", label: "Главная", end: true },
-      { to: "/dogs", label: "Собаки" },
-    ];
+    return [{ to: "/dogs", label: "Собаки" }];
   }
   if (role === "owner") {
-    return [
-      { to: "/", label: "Главная", end: true },
-      { to: "/dogs", label: "Собаки" },
-    ];
+    return [{ to: "/dogs", label: "Собаки" }];
   }
   return [
-    { to: "/", label: "Главная", end: true },
     { to: "/dogs", label: "Собаки" },
     { to: "/events", label: "Мероприятия" },
   ];

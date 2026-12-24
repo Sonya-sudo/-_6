@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { ROLE_LABELS, useAuth } from "./auth";
 import { navFor } from "./access";
 import { useClub } from "./store";
@@ -160,14 +160,45 @@ export function PhoneField({
   );
 }
 
+const HUB_PATHS = new Set(["/dogs", "/owners", "/kennels", "/events", "/selection"]);
+const CATALOG_PATHS = new Set([
+  "/dogs/file",
+  "/owners/file",
+  "/kennels/file",
+  "/events/schedule",
+  "/events/archive",
+  "/events/templates",
+  "/accounts",
+  "/selection/partners",
+]);
+
+export function pawKind(pathname: string) {
+  if (HUB_PATHS.has(pathname)) return "hub";
+  if (CATALOG_PATHS.has(pathname)) return "catalog";
+  return "single";
+}
+
+function PawTrail({ kind }: { kind: "hub" | "catalog" }) {
+  const count = kind === "hub" ? 12 : 9;
+  return (
+    <div className={`page-paws paws-${kind}`} aria-hidden>
+      {Array.from({ length: count }, (_, index) => (
+        <img key={index} className={`paw-print p${index + 1}`} src="/paw.png" alt="" />
+      ))}
+    </div>
+  );
+}
+
 export function Shell({ children }: { children: React.ReactNode }) {
   const club = useClub();
   const auth = useAuth();
+  const location = useLocation();
+  const kind = pawKind(location.pathname);
   return (
     <div className="app">
       <aside className="rail">
         <NavLink to="/" className="brand">
-          <img className="brand-logo" src="/logo-mark.png" alt="Deutsch Drahthaar" />
+          <img className="brand-logo" src="/drahthaar-figure.png" alt="" />
           <div>
             <strong>Deutsch Drahthaar</strong>
             <span>кинологический клуб</span>
@@ -192,7 +223,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <div>{ROLE_LABELS[auth.user.role]} · {auth.user.login}</div>
             </div>
           ) : null}
-          Экраны работают на данных в браузере. База и API подключаются следующим шагом.
           <button className="linkish" onClick={() => club.reset()}>Вернуть пример</button>
           {auth.user ? (
             <button className="linkish" onClick={() => auth.logout()}>
@@ -202,26 +232,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
       <main className="main">
-        <div className="page-paws" aria-hidden>
-          <img className="paw-print p1" src="/paw.png" alt="" />
-          <img className="paw-print p2" src="/paw.png" alt="" />
-          <img className="paw-print p3" src="/paw.png" alt="" />
-          <img className="paw-print p4" src="/paw.png" alt="" />
-          <img className="paw-print p5" src="/paw.png" alt="" />
-        </div>
-        <div className="main-body">{children}</div>
+        {kind === "single" ? null : <PawTrail kind={kind} />}
+        <div className={`main-body ${kind === "hub" ? "is-hub" : ""} ${CATALOG_PATHS.has(location.pathname) || location.pathname === "/selection/pedigree" ? "is-fill" : ""}`}>{children}</div>
       </main>
     </div>
   );
 }
 
-export function Hub({ kicker, title, text, children }: { kicker: string; title: string; text: string; children: React.ReactNode }) {
+export function Hub({ kicker, title, children }: { kicker: string; title: string; text?: string; children: React.ReactNode }) {
   return (
     <section className="hub">
       <div className="hub-card">
         <div className="eyebrow">{kicker}</div>
         <h1>{title}</h1>
-        <p className="lede">{text}</p>
         <div className="menu">{children}</div>
       </div>
     </section>
@@ -229,10 +252,15 @@ export function Hub({ kicker, title, text, children }: { kicker: string; title: 
 }
 
 export function PageTitle({ title, children }: { title: string; children?: React.ReactNode }) {
+  const location = useLocation();
+  const single = pawKind(location.pathname) === "single";
   return (
-    <div className="spread" style={{ marginBottom: 16 }}>
+    <div className="spread page-title" style={{ marginBottom: 16 }}>
       <h2>{title}</h2>
-      <div className="row actions">{children}</div>
+      <div className="row actions">
+        {single ? <img className="paw-single" src="/paw.png" alt="" /> : null}
+        {children}
+      </div>
     </div>
   );
 }

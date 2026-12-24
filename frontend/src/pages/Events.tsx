@@ -12,7 +12,7 @@ export function SchedulePage() {
   const selected = events.find((event) => event.id === selectedId) ?? null;
 
   return (
-    <div>
+    <div className="page-fill">
       <PageTitle title="Расписание">
         <Link className="btn" to="/events/templates">Добавить</Link>
         <Link className="btn secondary" to="/events">Назад</Link>
@@ -152,7 +152,7 @@ export function ArchivePage() {
   const club = useClub();
   const rows = club.events.filter((event) => event.status === "Завершено");
   return (
-    <div>
+    <div className="page-fill">
       <PageTitle title="Архив мероприятий">
         <ExportStub label="Экспорт архива" />
         <Link className="btn secondary" to="/events">Назад</Link>

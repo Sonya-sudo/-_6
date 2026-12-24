@@ -11,7 +11,7 @@ export function TemplateListPage() {
   const navigate = useNavigate();
   const [message, setMessage] = useState<string | null>(null);
   return (
-    <div>
+    <div className="page-fill">
       <PageTitle title="Выбор типа мероприятия">
         <Link className="btn" to="/events/templates/new">Новый шаблон</Link>
         <Link className="btn secondary" to="/events">Назад</Link>
@@ -38,7 +38,6 @@ export function TemplateListPage() {
             ))}
           </tbody>
         </table>
-        <p className="muted">Двойной щелчок по строке открывает создание мероприятия, как в старом окне.</p>
       </div>
     </div>
   );

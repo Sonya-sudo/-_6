@@ -4,11 +4,9 @@ import { useAuth } from "../auth";
 
 function AuthAtmosphere({
   title,
-  lede,
   children,
 }: {
   title: string;
-  lede: string;
   children: React.ReactNode;
 }) {
   return (
@@ -33,7 +31,6 @@ function AuthAtmosphere({
           <span>кинологический клуб</span>
         </div>
         <h1>{title}</h1>
-        <p className="lede">{lede}</p>
         {children}
       </div>
     </section>
@@ -58,7 +55,7 @@ export function LoginPage() {
   };
 
   return (
-    <AuthAtmosphere title="Вход" lede="Учётки выдаёт селекционер. Публичной регистрации нет.">
+    <AuthAtmosphere title="Вход">
       <form className="auth-form" onSubmit={onSubmit}>
         {error ? <div className="error">{error}</div> : null}
         <label>
@@ -85,9 +82,6 @@ export function LoginPage() {
           Войти
         </button>
       </form>
-      <p className="auth-switch muted tiny">
-        Демо: selektor / selektor — селекционер; zavodchik / zavodchik; vladelec / vladelec; expert / expert.
-      </p>
     </AuthAtmosphere>
   );
 }

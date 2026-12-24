@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
-import { admissionOf, diseasesOf, titlesOf } from "../admission";
+import { admissionOf, diseasesOf, titlesOf, trialLine } from "../admission";
 import { canEditDogs, canManageLitters, canSeePedigree } from "../access";
 import { useAuth } from "../auth";
 import { formatDate, fullName, nextLitterLetter, parentsFromLitter, useClub } from "../store";
@@ -56,7 +56,7 @@ export function DogFilePage() {
   }, [club, applied, source]);
 
   return (
-    <div>
+    <div className="page-fill">
       <PageTitle title={auth.user?.role === "owner" ? "Мои собаки" : "Картотека собак"}>
         {canEdit ? <Link className="btn" to="/dogs/new">Регистрация</Link> : null}
         <ExportStub />
@@ -172,7 +172,7 @@ export function DogFormPage({ mode }: { mode: "new" | "edit" }) {
     : parentsFromLitter(selectedLitter, club.dogs);
   const nameLetter = mode === "new" && litterMode === "new" ? nextLitterLetter(club.litters) : selectedLitter?.letter;
   const admission = existing ? admissionOf(existing, club.entries, club.events, club.templates) : null;
-  const titles = existing ? titlesOf(existing, club.entries, club.events, club.templates) : [];
+  const titles = existing ? titlesOf(existing) : [];
   const diseases = existing ? diseasesOf(existing) : [];
   const patch = (part: Partial<Dog>) => setDog({ ...dog, ...part });
   const readOnly = mode === "edit" && !canEdit;
@@ -215,7 +215,6 @@ export function DogFormPage({ mode }: { mode: "new" | "edit" }) {
           <Link className="btn secondary" to="/dogs/file">К картотеке</Link>
         </PageTitle>
         <div className="panel">
-          <p className="muted" style={{ marginTop: 0 }}>Упрощённая карточка своей собаки: допуск, титулы и результаты испытаний.</p>
           <div className="grid-2">
             <div>
               <label>Кличка</label>
@@ -230,6 +229,12 @@ export function DogFormPage({ mode }: { mode: "new" | "edit" }) {
             <div>
               <label>Статус допуска</label>
               <input value={admission?.status ?? "Требуется испытание"} readOnly />
+              {admission ? (
+                <>
+                  <div className="tiny">{trialLine("ОСИ", admission.osi, admission.osiReason, admission.osiKind)}</div>
+                  <div className="tiny">{trialLine("ВСИ", admission.vsi, admission.vsiReason, admission.vsiKind)}</div>
+                </>
+              ) : null}
               <label>Титулы</label>
               <input value={titles.length ? titles.join(", ") : "нет"} readOnly />
               <label>Отец</label>
@@ -260,9 +265,8 @@ export function DogFormPage({ mode }: { mode: "new" | "edit" }) {
             <div>
               <div className="eyebrow">Допуск к разведению</div>
               <strong className={admission.admitted ? "status-ok" : "status-no"}>{admission.status}</strong>
-              <p className="muted tiny" style={{ marginBottom: 0 }}>
-                Допуск есть только при успешных ОСИ и ВСИ. Сейчас ОСИ: {admission.osi ? "зачтено" : "нет"}, ВСИ: {admission.vsi ? "зачтено" : "нет"}.
-              </p>
+              <div className="tiny">{trialLine("ОСИ", admission.osi, admission.osiReason, admission.osiKind)}</div>
+              <div className="tiny">{trialLine("ВСИ", admission.vsi, admission.vsiReason, admission.vsiKind)}</div>
             </div>
             <div>
               <div className="eyebrow">Титулы</div>
@@ -325,7 +329,6 @@ export function DogFormPage({ mode }: { mode: "new" | "edit" }) {
             <input value={parents.father ?? dog.father ?? ""} readOnly />
           </div>
         </div>
-        <p className="muted tiny">Родители заполняются из помёта и не редактируются в карточке.</p>
         {canEdit ? (
           <div className="row" style={{ marginTop: 16 }}>
             <button className="btn" onClick={save}>Сохранить</button>
@@ -447,7 +450,7 @@ function LitterBlock({
       ) : litter ? (
         <>
           <p>Буква помёта: <strong>{litter.letter}</strong> · рожд. {formatDate(litter.birthDate)}</p>
-          <p className="muted">
+          <p>
             Отец: {club.dogs.find((item) => item.chip === litter.sireChip)?.name ?? "—"} · Мать: {club.dogs.find((item) => item.chip === litter.damChip)?.name ?? "—"}
           </p>
           <div className="link-list">
