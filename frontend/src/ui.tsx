@@ -178,33 +178,100 @@ export function pawKind(pathname: string) {
   return "single";
 }
 
-const HUB_TRAIL_COUNT = 7;
+type HubPaw = { x: number; y: number; rot: number; flip: boolean; over: boolean };
+
+function pawAt(x: number, y: number, rot: number, index: number, over = false): HubPaw {
+  const flip = index % 2 === 1;
+  return { x, y, rot: rot + (flip ? 8 : -8), flip, over };
+}
+
+function headingRect(title: HTMLElement) {
+  const text = title.textContent ?? "";
+  const node = title.firstChild;
+  if (!node || node.nodeType !== Node.TEXT_NODE || !text.trim()) return title.getBoundingClientRect();
+  const range = document.createRange();
+  const end = text.startsWith("Реестр") && title.getBoundingClientRect().height > 70 ? "Реестр".length : text.length;
+  range.setStart(node, 0);
+  range.setEnd(node, end);
+  return range.getBoundingClientRect();
+}
+
+function buildHubTrail(hub: DOMRect, card: DOMRect, heading: DOMRect): HubPaw[] {
+  const ox = hub.left;
+  const oy = hub.top;
+  const pad = 22;
+  const clampX = (x: number) => Math.min(hub.width - pad, Math.max(pad, x));
+  const titleY = heading.top + heading.height * 0.55 - oy;
+  const textLeft = heading.left - ox;
+  const textRight = heading.right - ox;
+  const leftRail = clampX(card.left - ox - 26);
+  const rightRail = clampX(card.right - ox + 26);
+  const footY = Math.min(hub.height - 28, card.bottom - oy + 52);
+  const paws: HubPaw[] = [];
+
+  for (let i = 0; i < 4; i++) {
+    const t = i / 3;
+    const x = clampX(leftRail + (i % 2 === 0 ? -8 : 8));
+    const y = footY + (titleY - footY) * t;
+    paws.push(pawAt(x, y, 0, paws.length));
+  }
+  for (let i = 0; i < 6; i++) {
+    const t = i / 5;
+    const x = clampX(textLeft + 6 + (Math.max(textRight - textLeft, 80) - 12) * t);
+    const y = titleY + (i % 2 === 0 ? -5 : 5);
+    paws.push(pawAt(x, y, 90, paws.length, true));
+  }
+  for (let i = 1; i <= 4; i++) {
+    const t = i / 4;
+    const x = clampX(rightRail + (i % 2 === 0 ? 8 : -8));
+    const y = titleY + (footY - titleY) * t;
+    paws.push(pawAt(x, y, 180, paws.length));
+  }
+  return paws;
+}
 
 function HubPaws() {
+  const trailRef = useRef<HTMLDivElement>(null);
+  const [paws, setPaws] = useState<HubPaw[]>([]);
+
+  useLayoutEffect(() => {
+    const trail = trailRef.current;
+    const hub = trail?.closest(".hub");
+    const card = hub?.querySelector(".hub-card");
+    const title = hub?.querySelector("h1");
+    if (!trail || !hub || !card || !(title instanceof HTMLElement)) return;
+
+    const place = () => {
+      setPaws(buildHubTrail(
+        hub.getBoundingClientRect(),
+        card.getBoundingClientRect(),
+        headingRect(title),
+      ));
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(hub);
+    observer.observe(card);
+    observer.observe(title);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div className="hub-trails" aria-hidden>
-      <div className="hub-trail hub-trail-left">
-        {Array.from({ length: HUB_TRAIL_COUNT }, (_, index) => (
-          <img
-            key={index}
-            className="paw-print"
-            src="/paw.png"
-            alt=""
-            style={{ animationDelay: `${0.08 + index * 0.12}s` }}
-          />
-        ))}
-      </div>
-      <div className="hub-trail hub-trail-right">
-        {Array.from({ length: HUB_TRAIL_COUNT }, (_, index) => (
-          <img
-            key={index}
-            className="paw-print"
-            src="/paw.png"
-            alt=""
-            style={{ animationDelay: `${0.08 + (HUB_TRAIL_COUNT + index) * 0.12}s` }}
-          />
-        ))}
-      </div>
+    <div className="hub-trail" aria-hidden ref={trailRef}>
+      {paws.map((paw, index) => (
+        <img
+          key={index}
+          className={paw.over ? "paw-print is-over" : "paw-print"}
+          src="/paw.png"
+          alt=""
+          style={{
+            left: paw.x,
+            top: paw.y,
+            transform: `translate(-50%, -50%) rotate(${paw.rot}deg)${paw.flip ? " scaleX(-1)" : ""}`,
+            animationDelay: `${0.08 + index * 0.12}s`,
+          }}
+        />
+      ))}
     </div>
   );
 }

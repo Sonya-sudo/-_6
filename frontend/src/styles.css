@@ -140,34 +140,14 @@ a { color: inherit; }
 }
 .page-fill .card-list { overflow: auto; min-height: 0; }
 .page-fill .grid-2 { flex: 1; min-height: 0; overflow: auto; }
-.hub-trails {
+.hub-trail {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 0;
-}
-.hub-trail {
-  position: absolute;
-  top: 27%;
-  bottom: 5%;
-  width: 52px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: center;
-}
-.hub-trail-left {
-  right: calc(50% + 286px);
-}
-.hub-trail-right {
-  left: calc(50% + 286px);
+  z-index: 2;
 }
 .hub-trail .paw-print {
-  position: relative;
-  left: auto;
-  right: auto;
-  top: auto;
-  bottom: auto;
+  position: absolute;
   width: 40px;
   height: auto;
   filter: none;
@@ -176,10 +156,10 @@ a { color: inherit; }
   animation: paw-reveal 0.45s ease forwards;
   --paw-o: 0.18;
 }
-.hub-trail-left .paw-print:nth-child(odd) { transform: translateX(-7px) rotate(172deg); }
-.hub-trail-left .paw-print:nth-child(even) { transform: translateX(7px) rotate(188deg) scaleX(-1); }
-.hub-trail-right .paw-print:nth-child(odd) { transform: translateX(7px) rotate(172deg); }
-.hub-trail-right .paw-print:nth-child(even) { transform: translateX(-7px) rotate(188deg) scaleX(-1); }
+.hub-trail .paw-print.is-over {
+  mix-blend-mode: normal;
+  --paw-o: 0.36;
+}
 .paw-single {
   width: 28px;
   height: 28px;
@@ -757,13 +737,6 @@ tr.clickable:hover, tr.selected { background: #f6f3e8; }
 .paw-print.r5 { right: 4%;  bottom: 58%; left: auto; --paw-o: 0.08; transform: rotate(12deg); }
 .paw-print.r6 { right: 12%; bottom: 72%; left: auto; --paw-o: 0.07; transform: rotate(-11deg) scaleX(-1); }
 .paw-print.r7 { right: 7%;  bottom: 86%; left: auto; --paw-o: 0.06; transform: rotate(9deg); }
-.hub .hub-trail .paw-print {
-  position: relative;
-  left: auto;
-  right: auto;
-  top: auto;
-  bottom: auto;
-}
 
 /* Animate left trail only on auth; right trail only on home */
 .auth-screen .trail-left .paw-print,
@@ -961,9 +934,7 @@ tr.clickable:hover, tr.selected { background: #f6f3e8; }
     max-height: 48vh;
   }
   .paw-print { width: min(34vw, 120px); }
-  .hub-trail .paw-print { width: 32px; }
-  .hub-trail-left { right: auto; left: 4px; }
-  .hub-trail-right { left: auto; right: 4px; }
+  .hub-trail .paw-print { width: 28px; }
   .paw-trail .paw-print.p6,
   .paw-trail .paw-print.p7,
   .paw-trail .paw-print.r6,
