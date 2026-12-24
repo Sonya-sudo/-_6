@@ -107,6 +107,11 @@ a { color: inherit; }
 }
 .main-body.is-hub,
 .main-body.is-fill { overflow: hidden; }
+.main:has(.is-hub) {
+  padding-left: 0;
+  padding-right: 0;
+  padding-bottom: 0;
+}
 .page-fill {
   height: 100%;
   min-height: 0;
