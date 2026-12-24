@@ -185,15 +185,16 @@ function pawAt(x: number, y: number, rot: number, index: number, over = false): 
   return { x, y, rot: rot + (flip ? 8 : -8), flip, over };
 }
 
-function headingRect(title: HTMLElement) {
-  const text = title.textContent ?? "";
-  const node = title.firstChild;
-  if (!node || node.nodeType !== Node.TEXT_NODE || !text.trim()) return title.getBoundingClientRect();
-  const range = document.createRange();
-  const end = text.startsWith("Реестр") && title.getBoundingClientRect().height > 70 ? "Реестр".length : text.length;
-  range.setStart(node, 0);
-  range.setEnd(node, end);
-  return range.getBoundingClientRect();
+function headingBlock(hub: Element, title: HTMLElement) {
+  const titleBox = title.getBoundingClientRect();
+  const eyebrow = hub.querySelector(".eyebrow");
+  if (!(eyebrow instanceof HTMLElement)) return titleBox;
+  const eye = eyebrow.getBoundingClientRect();
+  const top = Math.min(titleBox.top, eye.top);
+  const left = Math.min(titleBox.left, eye.left);
+  const right = Math.max(titleBox.right, eye.right);
+  const bottom = Math.max(titleBox.bottom, eye.bottom);
+  return new DOMRect(left, top, right - left, bottom - top);
 }
 
 function walkRot(from: { x: number; y: number }, to: { x: number; y: number }) {
@@ -214,7 +215,8 @@ function buildHubTrail(hub: DOMRect, card: DOMRect, heading: DOMRect, pawSize: n
   const startX = half - insetX;
   const endX = hub.width - (half - pawSize * ((626 - 515) / 626));
   const footY = hub.height - (half - insetBottom);
-  const titleY = heading.top + heading.height * 0.55 - oy;
+  const printBelow = half - insetBottom;
+  const titleY = heading.top - oy - 12 - printBelow;
   const textLeft = heading.left - ox;
   const textRight = heading.right - ox;
   const leftLimit = Math.max(startX, card.left - ox - 28);
@@ -232,18 +234,16 @@ function buildHubTrail(hub: DOMRect, card: DOMRect, heading: DOMRect, pawSize: n
       y: footY + (leftJoin.y - footY) * t,
     });
   }
-  points.push({ x: (leftLimit + textLeft) / 2, y: titleY });
-  points.push({ x: textLeft - 2, y: titleY });
+  const crossLeft = Math.max(textLeft + 6, leftJoin.x + pawSize);
+  const crossRight = Math.min(textRight - 6, rightJoin.x - pawSize);
+  const crossSpan = Math.max(crossRight - crossLeft, 80);
   for (let i = 0; i < 6; i++) {
     const t = i / 5;
     points.push({
-      x: textLeft + 6 + (Math.max(textRight - textLeft, 80) - 12) * t,
-      y: titleY + (i % 2 === 0 ? -5 : 5),
-      over: true,
+      x: crossLeft + crossSpan * t,
+      y: titleY,
     });
   }
-  points.push({ x: textRight + 2, y: titleY });
-  points.push({ x: (rightLimit + textRight) / 2, y: titleY });
   for (let i = 1; i <= 7; i++) {
     const t = i / 7;
     const wobble = i === 7 ? 0 : (i % 2 === 0 ? 7 : -7);
@@ -297,7 +297,7 @@ function HubPaws() {
       setPaws(buildHubTrail(
         hub.getBoundingClientRect(),
         card.getBoundingClientRect(),
-        headingRect(title),
+        headingBlock(hub, title),
         hubPawSize(),
       ));
     };
